@@ -95,7 +95,7 @@ export function buildMathPanel(): HTMLElement {
       const s = f.solve
       const p = s.power.toString()
       math.replaceChildren(
-        step('①', ['GCM tag: ', h('code', {}, ['T = GHASH_H(C ‖ L) ⊕ Eₖ(J₀)']), ' — linear in each ciphertext block.']),
+        step('①', ['Main exhibit (block-aligned ciphertext, empty AAD): ', h('code', {}, ['T = GHASH_H(C ‖ L) ⊕ Eₖ(J₀)']), '. General GCM also hashes padded AAD and encodes both AAD and ciphertext lengths; this special case remains linear in each ciphertext block.']),
         step('②', ['Two keys, two hash subkeys: ', h('code', {}, ['H₁ = ']), val(s.H1), h('code', {}, [' , H₂ = ']), val(s.H2)]),
         step('③', ['Two tag masks: ', h('code', {}, ['S₁ = Eₖ₁(J₀) = ']), val(s.S1), h('code', {}, [' , S₂ = ']), val(s.S2)]),
         step('④', ['Require one shared tag under both keys: ', h('code', {}, ['GHASH_{H₁}(C) ⊕ S₁ = GHASH_{H₂}(C) ⊕ S₂']), '.']),

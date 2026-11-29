@@ -4,7 +4,7 @@
 export interface Decryption {
   /** The key this reader holds. */
   key: Uint8Array
-  /** Raw plaintext bytes WebCrypto returned (proof the tag verified for this key). */
+  /** Raw plaintext bytes WebCrypto returned after accepting this supplied context. */
   plaintext: Uint8Array
   /** Whether WebCrypto's own AES-GCM verifier accepted the tag. */
   tagVerified: boolean

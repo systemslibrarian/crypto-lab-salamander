@@ -20,7 +20,7 @@ describe('GF(2^128) arithmetic (GHASH convention)', () => {
   })
 
   it('matches the GHASH single-block reference (0 * H = 0, H^1 = H)', () => {
-    // H from NIST GCM Test Case 1 (key = 0^128): E_K(0) = 66e94bd4...
+    // H from McGrew–Viega Appendix B Test Case 1 (key = 0^128): E_K(0) = 66e94bd4...
     const H = fromHex('66e94bd4ef8a2c3b884cfa59ca342b2e')
     expect(toHex(pow(H, 1n))).toBe(toHex(H))
     expect(toHex(mul(new Uint8Array(16), H))).toBe('0'.repeat(32))

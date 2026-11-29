@@ -159,7 +159,7 @@ function renderResult(out: HTMLElement, f: Forgery): void {
       h('p', { class: 'verdict-title' }, [forged ? 'VERDICT: REJECT — KEY AMBIGUITY' : 'VERDICT: single-key ciphertext']),
       h('p', { class: 'verdict-body' }, [
         forged
-          ? 'Both tags verified, yet one ciphertext yielded two different plaintexts under two different keys. AES-GCM proved the bytes were unaltered — it never proved which key produced them. A verified tag is not evidence of who sent this.'
+          ? 'Each tag check accepted its supplied key, nonce, ciphertext, empty AAD, and tag, yet one ciphertext yielded two plaintexts under two keys. That is integrity assurance within each context, not independent proof of the sender, historical byte origin, or one unique key.'
           : 'This ciphertext resolves to a single message; nothing to alarm about.',
       ]),
     ]),
@@ -209,7 +209,7 @@ async function renderTamper(out: HTMLElement, f: Forgery, status: HTMLElement): 
     h('div', {}, [
       h('p', { class: 'verdict-title' }, ['Integrity still works — the primitive holds']),
       h('p', { class: 'verdict-body' }, [
-        `Flipping a single ciphertext byte makes both tag checks fail (K₁: ${r1 ? 'accepted' : 'REJECTED'}, K₂: ${r2 ? 'accepted' : 'REJECTED'}). AES-GCM detects tampering exactly as designed. What it does not detect is a second key opening the untampered bytes — that is the property it was never given.`,
+        `Flipping a single ciphertext byte makes both tag checks fail (K₁: ${r1 ? 'accepted' : 'REJECTED'}, K₂: ${r2 ? 'accepted' : 'REJECTED'}). The modified record is rejected in both supplied contexts. What GCM does not provide is commitment to one unique key.`,
       ]),
     ]),
   ])

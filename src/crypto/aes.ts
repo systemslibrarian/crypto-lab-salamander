@@ -68,8 +68,8 @@ export async function gcmStream(key: Uint8Array, nonce: Uint8Array, count: numbe
 
 /**
  * Decrypt with the platform's real AES-GCM verifier. Throws (an OperationError)
- * if the tag does not verify — so a returned plaintext is proof the tag was
- * accepted by WebCrypto itself, not by our own code.
+ * if the tag does not verify — so a returned plaintext records that WebCrypto,
+ * not our own code, accepted the supplied key/nonce/ciphertext/AAD/tag context.
  *
  * @param ctWithTag ciphertext || 16-byte tag
  */

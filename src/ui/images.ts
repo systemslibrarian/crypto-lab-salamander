@@ -102,10 +102,11 @@ function render(out: HTMLElement, f: Forgery): void {
     h('div', { class: `verdict ${forged ? 'alarm' : 'safe'}`, role: 'status', 'aria-live': 'polite' }, [
       h('span', { class: 'verdict-icon', 'aria-hidden': 'true' }, [forged ? '⚠' : '✓']),
       h('div', {}, [
-        h('p', { class: 'verdict-title' }, [forged ? 'VERDICT: one ciphertext, two truths' : 'VERDICT: single image']),
+        h('p', { class: 'verdict-title' }, [forged ? 'VERDICT: one ciphertext, two accepted views' : 'VERDICT: single image']),
         h('p', { class: 'verdict-body' }, [
-          'Both readers hold cryptographic proof their bytes are authentic, and they are looking at contradictory ',
-          'images. The noise beside each picture is the price: it is exactly KS₁⊕KS₂, the fixed difference between the ',
+          'Both readers’ tag checks accepted the same ciphertext in their different supplied key contexts, and they are ',
+          'looking at contradictory images. That does not independently prove a unique sender or provenance. The noise ',
+          'beside each picture is the price: it is exactly KS₁⊕KS₂, the fixed difference between the ',
           'two keystreams. Panel 3 is where you meet that wall head-on.',
         ]),
       ]),

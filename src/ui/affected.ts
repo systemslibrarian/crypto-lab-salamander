@@ -37,7 +37,7 @@ const ROWS: Row[] = [
     status: 'vuln',
     label: 'Not committing',
     note: [
-      'Nonce-misuse resistant — a different property. It does not commit to the key. See the sibling ',
+      'Nonce-misuse resistant — a different property. Repeated nonces can reveal plaintext equality; RFC 8452 recommends random nonces and gives usage limits. It does not commit to the key. See the sibling ',
       h('a', { href: `${REPO}/crypto-lab-nonce-guard` }, ['nonce-guard']),
       ' demo for the SIV story.',
     ],

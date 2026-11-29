@@ -14,11 +14,11 @@ function buildIntro(): HTMLElement {
   return h('section', { class: 'panel intro', 'aria-labelledby': 'intro-h' }, [
     h('h2', { id: 'intro-h' }, ['What is this?']),
     h('p', {}, [
-      'When you decrypt a message and the “authentication tag” checks out, it feels like a guarantee that the message ',
-      'is exactly what was sent to you. It is not. AES-GCM — the encryption behind most of the secure web — proves the ',
-      'bytes were not altered. It never proves ',
+      'Successful AES-GCM decryption gives probabilistic integrity assurance for the supplied key, nonce, ciphertext, ',
+      'associated data, and tag. It is not independent proof of who sent the record, where its bytes historically came ',
+      'from, or ',
       h('em', {}, ['which key']),
-      ' produced them.',
+      ' uniquely owns it.',
     ]),
     h('p', {}, [
       'That gap has a name: AES-GCM is not ',

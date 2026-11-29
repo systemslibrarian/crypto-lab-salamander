@@ -657,7 +657,7 @@ export async function driveAllStates(page: Page, theme: string): Promise<void> {
   await press(page, 'Forge one ciphertext → two images')
   await expect(page.locator('.glyph-canvas')).toHaveCount(2)
   await expect(page.locator('.noise-canvas')).toHaveCount(2)
-  await expect(page.getByText('VERDICT: one ciphertext, two truths')).toBeVisible()
+  await expect(page.getByText('VERDICT: one ciphertext, two accepted views')).toBeVisible()
   await scanAt('panel 2 two images from one ciphertext')
 
   // ── Panel 3: the constraint — the state where the attack does NOT work ───

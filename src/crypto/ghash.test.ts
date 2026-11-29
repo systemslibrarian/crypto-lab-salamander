@@ -6,9 +6,10 @@ import { gcmTag, ghashBlocks, ghashPolynomial, lengthBlock, toBlocks } from './g
 const hex = fromHex
 
 /**
- * Known-answer tests from the GCM spec (McGrew & Viega, "The Galois/Counter Mode
- * of Operation", the vectors NIST adopted for SP 800-38D). 96-bit IVs, empty AAD.
- * These pin the field convention and the whole tag construction to the standard.
+ * Known-answer tests from McGrew & Viega, "The Galois/Counter Mode of
+ * Operation", Appendix B, Test Cases 1–3. SP 800-38D separately specifies the
+ * standardized construction. These 96-bit-IV, empty-AAD vectors pin the field
+ * convention and complete tag calculation to the original numbered examples.
  */
 const KATS = [
   {
@@ -37,7 +38,7 @@ const KATS = [
   },
 ]
 
-describe('GHASH / GCM tag — NIST GCM known-answer tests', () => {
+describe('GHASH / GCM tag — McGrew–Viega Appendix B known-answer tests', () => {
   it.each(KATS)('$name: hand-rolled tag matches the spec', async (kat) => {
     const key = hex(kat.key)
     const iv = hex(kat.iv)

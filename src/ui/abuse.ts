@@ -99,7 +99,7 @@ function renderStory(out: HTMLElement, recipMsg: string, modMsg: string, v1: boo
         h('p', { class: 'verdict-title' }, [forged ? 'VERDICT: moderation is blind' : 'VERDICT: consistent view']),
         h('p', { class: 'verdict-body' }, [
           forged
-            ? 'Both tags verified on one unmodified ciphertext. The moderator has cryptographic proof the bytes are authentic and a decryption that shows nothing wrong — so the report is dismissed. Authenticity was never a claim about which key, or which message, was the “real” one.'
+            ? 'The same ciphertext was accepted in each reader’s supplied key, nonce, empty-AAD, and tag context. That gives integrity assurance within each context, not independent proof of the sender, historical origin, or which interpretation is “real” — so a moderator that assumes unique ownership can dismiss the report.'
             : 'The two views agree; nothing to escalate.',
         ]),
       ]),

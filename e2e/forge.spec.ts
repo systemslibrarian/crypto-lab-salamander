@@ -24,6 +24,18 @@ test('headline: two verified tags, two different plaintexts, one ALARM verdict',
   await expect(verdict).toContainText('KEY AMBIGUITY')
 })
 
+test('lesson scopes GCM assurance, the empty-AAD equation, and nonce misuse', async ({ page }) => {
+  await page.goto('.')
+  await expect(page.locator('.intro')).toContainText('supplied key, nonce, ciphertext, associated data, and tag')
+  await expect(page.locator('.intro')).toContainText('not independent proof')
+  await page.locator('#app button', { hasText: 'Set up the linear system' }).click()
+  const derivation = page.locator('.math[aria-label="Stepped derivation"]')
+  await expect(derivation).toContainText('block-aligned ciphertext, empty AAD')
+  await expect(derivation).toContainText('padded AAD')
+  await expect(page.locator('#aead-h').locator('..')).toContainText('Repeated nonces can reveal plaintext equality')
+  await expect(page.locator('#aead-h').locator('..')).toContainText('recommends random nonces')
+})
+
 test('tampering one byte makes both real verifiers reject', async ({ page }) => {
   await page.goto('.')
   await page.locator('#app button', { hasText: 'Forge one ciphertext for both keys' }).click()
@@ -46,7 +58,7 @@ test('image panel: both tags verify on two rendered images', async ({ page }) =>
   await page.goto('.')
   await page.locator('#app button', { hasText: 'Forge one ciphertext → two images' }).click()
   await expect(page.locator('.glyph-canvas')).toHaveCount(2)
-  await expect(page.locator('.verdict-title', { hasText: 'two truths' })).toBeVisible()
+  await expect(page.locator('.verdict-title', { hasText: 'two accepted views' })).toBeVisible()
 })
 
 test('fix panel labels one actual counterexample and two ordinary controls without a proof claim', async ({ page }) => {

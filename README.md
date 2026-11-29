@@ -6,9 +6,9 @@
 
 ## What It Is
 
-AES-GCM (SP 800-38D) is an **AEAD**: it gives you confidentiality plus an authentication tag that proves the ciphertext wasn't altered. Almost every secure connection on the internet relies on it. But "the tag verified" answers only *were these bytes tampered with?* — **not** *which key produced them?*
+AES-GCM (SP 800-38D) is an **AEAD**: successful authenticated decryption gives probabilistic integrity assurance for the supplied key, nonce, ciphertext, associated data, and tag. It does not independently prove a sender, the historical origin of the bytes, or which key uniquely owns the record. Almost every secure connection on the internet relies on AEAD.
 
-AES-GCM is **not key-committing**. Its tag is `T = GHASH_H(C ‖ L) ⊕ E_K(J0)`, a polynomial in the per-key hash subkey `H = E_K(0¹²⁸)`. Given two keys you get two `H` values and two tag equations that share the same ciphertext blocks. Leave one ciphertext block free and "both tags must match" becomes a single linear equation over **GF(2¹²⁸)** — solve it, and one ciphertext verifies under both keys, decrypting to two different messages.
+AES-GCM is **not key-committing**. In the main exhibit's block-aligned, empty-AAD case, its tag is `T = GHASH_H(C ‖ L) ⊕ E_K(J0)`, where `L` encodes the zero AAD length and ciphertext length. The general construction hashes padded AAD, padded ciphertext, and both encoded lengths. Given two keys you get two `H = E_K(0¹²⁸)` values and two tag equations that share the same ciphertext blocks. Leave one ciphertext block free and "both tags must match" becomes a single linear equation over **GF(2¹²⁸)** — solve it, and one ciphertext verifies under both keys, decrypting to two different messages.
 
 The security model this breaks: any system that treats a verifying tag as proof of *which* key, or *which* message, was really sent. It is a **"system fails, primitive holds"** result — AES-GCM's integrity guarantee is intact; the guarantee callers *assumed* was never given.
 
@@ -41,7 +41,7 @@ The security model this breaks: any system that treats a verifying tag as proof 
 
 - **Reading "tag verified" as "authentic sender/message."** The core mistake this lab exists to correct.
 - **The AAD folk-fix.** Hashing the key into the AAD *looks* like binding but only adds a constant to each tag equation — the collision still solves. The demo forges right through it.
-- **Confusing key commitment with nonce misuse.** The nonce here is fine; it's reused across *keys*, which is legitimate. AES-GCM-SIV fixes nonce misuse and still doesn't commit.
+- **Confusing key commitment with nonce misuse.** The nonce here is fine; it is reused across *keys*, which is legitimate. AES-GCM-SIV is nonce-misuse resistant and still does not commit. Repetition can reveal plaintext equality, RFC 8452 recommends random nonces rather than intentional reuse, and its quantitative usage limits still apply.
 - **Over-generalizing.** "AEADs are broken" is false. Committing is a specific property; state it per construction.
 
 ## Real-World Usage
@@ -70,7 +70,7 @@ npm run test:a11y  # WCAG 2.1 AA gate (dark, desktop/380px) against the built si
 
 Real crypto only: AES-GCM, AES-CTR (for raw block / keystream access), HMAC-SHA-256, and SHA-256 all come from WebCrypto. GF(2¹²⁸), GHASH, and the tag are hand-rolled so the polynomial is inspectable, then checked against the spec.
 
-- **34 unit tests** (Vitest), including **3 NIST GCM known-answer tests** (McGrew–Viega / SP 800-38D Test Cases 1–3), verified both as tags matching the spec vectors and as full ciphertext+tag matching WebCrypto. Also a **50-pair property test** (the forgery holds across random keys/nonces), a raw-payload region test (the image path), the keystream-difference constraint, and failed/ambiguous defense-evidence controls.
+- **34 unit tests** (Vitest), including **3 GCM known-answer tests** from [McGrew–Viega Appendix B, Test Cases 1–3](https://csrc.nist.rip/groups/ST/toolkit/BCM/documents/proposedmodes/gcm/gcm-spec.pdf), verified both as tags matching those vectors and as full ciphertext+tag matching WebCrypto. [NIST SP 800-38D](https://doi.org/10.6028/NIST.SP.800-38D) is cited separately for the standardized construction and authentication-assurance guidance. Also included are a **50-pair property test** (the forgery holds across random keys/nonces), a raw-payload region test (the image path), the keystream-difference constraint, and failed/ambiguous defense-evidence controls.
 - KAT / core files: [`ghash.test.ts`](src/crypto/ghash.test.ts) (GCM KATs), [`gf128.test.ts`](src/crypto/gf128.test.ts) (field arithmetic + inverse), [`salamander.test.ts`](src/crypto/salamander.test.ts) (the two-key forgery, verified by WebCrypto), [`commit.test.ts`](src/crypto/commit.test.ts) (actual counterexample and ordinary controls), [`commit-evidence.test.ts`](src/crypto/commit-evidence.test.ts) (failed/ambiguous controls never become commitment proofs).
 - **CI gates the deploy on two Playwright suites:** a functional suite ([`e2e/forge.spec.ts`](e2e/forge.spec.ts)) asserting the forgery, verdict separation, tamper rejection, tag-equality visual, and evidence labels; and an **accessibility gate** (`@axe-core/playwright`) scanning the production build for zero WCAG 2.1 A/AA violations in the configured **dark** theme at desktop and 380px. Either failing blocks the Pages deploy.
 
