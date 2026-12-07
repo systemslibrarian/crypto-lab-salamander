@@ -8,6 +8,7 @@ import { buildAbusePanel } from './ui/abuse'
 import { buildFixPanel } from './ui/fix'
 import { buildAffectedPanel, buildScopeNotes } from './ui/affected'
 import { buildPropertyScope } from './ui/property-scope'
+import { mountCmtChallenge } from './student-challenge'
 
 /** Plain-language on-ramp: what this is / why it matters, zero math, up front. */
 function buildIntro(): HTMLElement {
@@ -49,6 +50,7 @@ function mount(): void {
     buildPropertyScope(),
     buildScopeNotes(),
   )
+  mountCmtChallenge()
   autoRun()
 }
 

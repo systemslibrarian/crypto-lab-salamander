@@ -237,7 +237,9 @@ export async function boot(page: Page, theme: 'dark' | 'light'): Promise<void> {
   // named failure naming the locator.
   page.setDefaultTimeout(20_000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.addInitScript((t) => localStorage.setItem('theme', t), theme)
+  // Top frame only: init scripts also run in the student runner's sandboxed
+  // iframes, where localStorage is unavailable and reading it throws.
+  await page.addInitScript((t) => { if (window.top === window) localStorage.setItem('theme', t) }, theme)
   await page.goto('.')
   expect(
     await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
@@ -249,6 +251,8 @@ export async function boot(page: Page, theme: 'dark' | 'light'): Promise<void> {
   // All ten sections mount: intro, seven numbered panels, the research
   // property/fault-model comparison, and the scope notes.
   await expect(page.locator('#panels > section.panel')).toHaveCount(10)
+  // The committing-AE Attack Challenge (shared runner) mounts after the panels.
+  await expect(page.locator('#attack-challenge #student-state')).toHaveAttribute('data-state', 'ready')
   await expect(page.locator('#property-scope-h')).toBeVisible()
 
   // ── autoRun() has already produced two results ───────────────────────────
@@ -272,7 +276,8 @@ export async function boot(page: Page, theme: 'dark' | 'light'): Promise<void> {
   await expect(page.locator('#con-want')).toHaveValue('meet me at 9pm')
   await expect(page.locator('#ab-recip')).toHaveValue('I will find you')
   await expect(page.locator('#ab-mod')).toHaveValue('thanks, see you!')
-  await expect(page.locator('details')).toHaveCount(3)
+  await expect(page.locator('details')).toHaveCount(3 + 2) // + the runner's worked-example and extension disclosures
+  await expect(page.locator('#attack-challenge details')).toHaveCount(2)
   await expect(page.locator('details[open]')).toHaveCount(0)
 
   await settle(page)
@@ -734,6 +739,7 @@ export async function driveAllStates(page: Page, theme: string): Promise<void> {
   for (let i = await summaries.count(); i > 0; i = await summaries.count()) {
     await summaries.first().click()
   }
-  await expect(page.locator('details[open]')).toHaveCount(3)
+  // Three expert disclosures plus the challenge runner's two (worked example, extension).
+  await expect(page.locator('details[open]')).toHaveCount(5)
   await scanAt('every expert disclosure open, the whole page populated')
 }
