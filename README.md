@@ -2,7 +2,7 @@
 
 **One AES-GCM ciphertext that decrypts to two different valid plaintexts under two different keys — both tags verifying, both readers convinced.** A browser teaching demo of *key commitment* and the *invisible-salamanders* attack.
 
-> Not production crypto — a teaching demo. Everything runs real AES-GCM in your browser via WebCrypto; every forgery is accepted by WebCrypto's own verifier. Nothing is simulated or faked.
+> Not production crypto — a teaching demo. The headline and image forgeries run real AES-GCM in your browser and are accepted by WebCrypto's own verifier. The Challenge's custom CAU controls are separate tested constructions, not WebCrypto modes.
 
 ## What It Is
 
@@ -15,6 +15,7 @@ The security model this breaks: any system that treats a verifying tag as proof 
 - **Primitives:** AES-GCM (SP 800-38D); GHASH as a polynomial over GF(2¹²⁸); HMAC-SHA-256 (fix panel); SHA-256 (folk-fix).
 - **Attack:** invisible salamanders / key non-commitment (Dodis, Grubbs, Ristenpart, Woodage, *Fast Message Franking*, [CRYPTO 2018](https://doi.org/10.1007/978-3-319-96884-1_6), pp. 155–186; full version [ePrint 2019/016](https://eprint.iacr.org/2019/016)); the Facebook Messenger message-franking finding.
 - **Security model:** teaching demo, per-session in-memory keys, no backend, no persistence.
+- **Challenge:** write `def build_input() -> bytes:` in Python, run it against five fresh commitment games, inspect the measured result, and optionally compare the same program in JavaScript.
 
 ## Exhibits
 
@@ -27,6 +28,12 @@ The security model this breaks: any system that treats a verifying tag as proof 
 
    Key binding is computational under cryptographic assumptions, not a guarantee that different keys always yield different outputs. The cited AES-GCM padding analysis gives about 64-bit commitment security for this one 128-bit zero block; two blocks target 128 bits. The custom `HMAC(K, nonce)` illustration does not implement the paper's analyzed generic transform with separately derived encryption and commitment keys. No binding proof for that custom construction is claimed here.
 7. **Which AEADs are affected** — per construction, without generalizing: AES-GCM, ChaCha20-Poly1305, and AES-GCM-SIV are not committing; Ascon is a sponge AEAD whose committing security is construction-specific. Includes the bridge from two keys to the **partitioning-oracle** key-search attack.
+8. **Challenge: build one ciphertext for two contexts** — students write the construction in Python using the shared Crypto Lab runner (`crypto-lab-hidden-bit` release `2026.12.10.1`, Pyodide `314.0.8`), and the checker decrypts what they submit. Python is selected by default; Salamander retains its authorized JavaScript toggle. Five exercises use Bellare and Hoang’s commitment games ([doi:10.1007/978-3-031-07085-3_29](https://doi.org/10.1007/978-3-031-07085-3_29)):
+   - two given keys against AES-GCM (CMT-1 broken), then against CAU-C1 (CMT-1 holds);
+   - a 24-bit-tag CAU-C1 broken by a birthday search over keys;
+   - two associated-data strings with one CAU-C1 ciphertext (CMT-3 broken), then against CAU-C4 = HtE[CAU-C1] (CMT-4 holds).
+
+   The contract, predictions, source trail and checker mutations are in [docs/attack-challenge.md](docs/attack-challenge.md). The [take-home kit](python/README.md) mirrors the browser oracle and fixed byte serializations with `cryptography`.
 
 ## When to Use It
 
@@ -47,15 +54,16 @@ The security model this breaks: any system that treats a verifying tag as proof 
 ## Real-World Usage
 
 - **Facebook Messenger message franking** — the motivating break: a single attachment could be abusive to the recipient yet decrypt to something innocuous during moderation, defeating abuse reporting.
-- **Partitioning-oracle attacks** (Len–Grubbs–Ristenpart, USENIX Security 2021) — key non-commitment turned into password/PSK recovery against Shadowsocks and others.
+- **Partitioning-oracle attacks** (Len–Grubbs–Ristenpart, USENIX Security 2021) — the authors built password/PSK recovery against Shadowsocks and separately surveyed early nonconforming OPAQUE implementations as potentially vulnerable; those are different kinds of evidence.
 - **The fix landscape** — Albertini et al., *How to Abuse and Fix Authenticated Encryption Without Key Commitment* (USENIX Security 2022); Bellare–Hoang committing-AEAD transforms; ongoing CFRG key-commitment work.
 
 ## How to Run Locally
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173/crypto-lab-salamander/
+npm run dev        # http://localhost:4668/crypto-lab-salamander/
 npm test           # unit tests + spec KATs
+npm run test:python # native Python kit and independent fixtures
 npm run build      # type-check + production build
 npm run test:a11y  # WCAG 2.1 AA gate (dark, desktop/380px) against the built site
 ```
@@ -66,25 +74,34 @@ npm run test:a11y  # WCAG 2.1 AA gate (dark, desktop/380px) against the built si
 - [nonce-guard](https://github.com/systemslibrarian/crypto-lab-nonce-guard) — AES-GCM-SIV and nonce-misuse resistance.
 - [commit-gate](https://github.com/systemslibrarian/crypto-lab-commit-gate) — Pedersen / hash commitments (committing to a *value*, a different mechanism from committing an AEAD to its *key*).
 
-8. **Attack Challenge: build one ciphertext for two contexts** — students write the forgery themselves in the shared Crypto Lab student runner (`crypto-lab-hidden-bit`, pinned at a reviewed commit), and the page's checker decrypts what they submit. The same program then meets a committing scheme. Five exercises use the commitment games of Bellare and Hoang ([*Efficient Schemes for Committing Authenticated Encryption*](https://doi.org/10.1007/978-3-031-07085-3_29), EUROCRYPT 2022):
-   - two given keys against AES-GCM (CMT-1 broken), then against CAU-C1 (CMT-1 holds);
-   - a 24-bit-tag CAU-C1 broken by a birthday search over keys;
-   - two associated-data strings with one CAU-C1 ciphertext (CMT-3 broken), then against CAU-C4 = HtE[CAU-C1] (CMT-4 holds).
-
-   The game, the predictions and the checker's 14 tested mutations are in [docs/attack-challenge.md](docs/attack-challenge.md).
-
 ## Build & Verify
 
 Real crypto only: AES-GCM, AES-CTR (for raw block / keystream access), HMAC-SHA-256, and SHA-256 all come from WebCrypto. GF(2¹²⁸), GHASH, and the tag are hand-rolled so the polynomial is inspectable, then checked against the spec.
 
-- **54 unit tests** (Vitest), including **3 GCM known-answer tests** from [McGrew–Viega Appendix B, Test Cases 1–3](https://csrc.nist.rip/groups/ST/toolkit/BCM/documents/proposedmodes/gcm/gcm-spec.pdf), verified both as tags matching those vectors and as full ciphertext+tag matching WebCrypto. [NIST SP 800-38D](https://doi.org/10.6028/NIST.SP.800-38D) is cited separately for the standardized construction and authentication-assurance guidance. Also included are a **50-pair property test** (the forgery holds across random keys/nonces), a raw-payload region test (the image path), the keystream-difference constraint, and failed/ambiguous defense-evidence controls.
+- **60 unit tests** (Vitest), including **3 GCM known-answer tests** from [McGrew–Viega Appendix B, Test Cases 1–3](https://csrc.nist.gov/projects/block-cipher-techniques/bcm/modes-development), verified both as tags matching those vectors and as full ciphertext+tag matching WebCrypto. [NIST SP 800-38D](https://doi.org/10.6028/nist.sp.800-38d) is cited separately for the standardized construction and authentication-assurance guidance. Also included are a **50-pair property test** (the forgery holds across random keys/nonces), a raw-payload region test (the image path), fixed Python serializations, the keystream-difference constraint, Further reading pins, and failed/ambiguous defense-evidence controls. The native kit adds **5 Python tests** over the same independent fixtures and solution/control pairs.
 - KAT / core files: [`ghash.test.ts`](src/crypto/ghash.test.ts) (GCM KATs), [`gf128.test.ts`](src/crypto/gf128.test.ts) (field arithmetic + inverse), [`salamander.test.ts`](src/crypto/salamander.test.ts) (the two-key forgery, verified by WebCrypto), [`commit.test.ts`](src/crypto/commit.test.ts) (actual counterexample and ordinary controls), [`commit-evidence.test.ts`](src/crypto/commit-evidence.test.ts) (failed/ambiguous controls never become commitment proofs).
-- The Attack Challenge's CAU-C1 and CAU-C4 ([`cau.ts`](src/crypto/cau.ts)) are hand-rolled on this page's GHASH and WebCrypto's AES and HMAC. They are held to vectors from a separate Python implementation; no published CAU-C1 test vectors exist to check them against. The tests also check that CAU-C1's ciphertext body equals WebCrypto's GCM body. The challenge's public AES oracle uses `@noble/ciphers` AES-ECB, so a program can run thousands of keys within the runner's time limit. It is checked against FIPS-197 and WebCrypto. [`npm run test:student-mutations`](mutations/check-student-challenge.mjs) breaks the checker and the constructions 14 ways, and each break must fail a named test.
-- **CI gates the deploy on two Playwright suites:** a functional suite ([`e2e/forge.spec.ts`](e2e/forge.spec.ts)) asserting the forgery, verdict separation, tamper rejection, tag-equality visual, and evidence labels; and an **accessibility gate** (`@axe-core/playwright`) scanning the production build for zero WCAG 2.1 A/AA violations in the configured **dark** theme at desktop and 380px. Either failing blocks the Pages deploy.
+- The Challenge's CAU-C1 and CAU-C4 ([`cau.ts`](src/crypto/cau.ts)) are hand-rolled on this page's GHASH and WebCrypto's AES and HMAC. Browser TypeScript and native [`python/oracle.py`](python/oracle.py) independently reproduce the shared multi-block [`vectors.json`](python/fixtures/vectors.json); no published CAU-C1 test vectors exist to check them against. The tests also check that CAU-C1's ciphertext body equals WebCrypto's GCM body. The public AES oracle uses `@noble/ciphers` AES-ECB in the browser and `cryptography` in the kit. [`npm run test:student-mutations`](mutations/check-student-challenge.mjs) breaks the checker and constructions 14 ways, and each break must fail a named test.
+- **CI gates the deploy on 23 Playwright tests:** the headline forgery and claims, the standard Challenge identity and lifecycle, real Python success/control runs, named fail-closed paths, the initially visible Further reading list, and an **accessibility gate** (`@axe-core/playwright`) scanning the production build for zero WCAG 2.1 A/AA violations in both palettes at desktop and 380px. Any failure blocks the Pages deploy.
 
 ```bash
-npm test && npm run build && npm run test:a11y
+npm test
+npm run test:python
+npm run build
+npm run test:a11y
 ```
+
+## Primary Sources
+
+- **Two-key ciphertext, visual views and abuse reporting:** Yevgeniy Dodis, Paul Grubbs, Thomas Ristenpart and Joanne Woodage, “Fast Message Franking: From Invisible Salamanders to Encryptment,” *Advances in Cryptology – CRYPTO 2018*, 2018, pp. 155–186. [doi:10.1007/978-3-319-96884-1_6](https://doi.org/10.1007/978-3-319-96884-1_6).
+- **Challenge and commitment repairs:** Mihir Bellare and Viet Tung Hoang, “Efficient Schemes for Committing Authenticated Encryption,” *Advances in Cryptology – EUROCRYPT 2022*, 2022, pp. 845–875. [doi:10.1007/978-3-031-07085-3_29](https://doi.org/10.1007/978-3-031-07085-3_29).
+- **Affected constructions and fixes:** Ange Albertini, Thai Duong, Shay Gueron, Stefan Kölbl, Atul Luykx and Sophie Schmieg, “How to Abuse and Fix Authenticated Encryption Without Key Commitment,” *31st USENIX Security Symposium*, 2022, pp. 3291–3308. [USENIX publication (no DOI)](https://www.usenix.org/conference/usenixsecurity22/presentation/albertini).
+- **GCM assurance and tag equation:** M J Dworkin, “Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC,” *NIST Special Publication 800-38D*, 2007. [doi:10.6028/nist.sp.800-38d](https://doi.org/10.6028/nist.sp.800-38d).
+- **Known-answer vectors:** David A. McGrew and John Viega, “The Galois/Counter Mode of Operation (GCM),” submission to NIST, original work 2004, revised specification posted 2005. [NIST mode-development page (no DOI)](https://csrc.nist.gov/projects/block-cipher-techniques/bcm/modes-development).
+- **Nonce-misuse scope:** S. Gueron, A. Langley and Y. Lindell, “AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption,” *RFC 8452*, 2019. [doi:10.17487/rfc8452](https://doi.org/10.17487/rfc8452).
+- **Commitment, leakage and fault scope:** Chandranan Dhar, Jordan Ethan, Ravindra Jejurikar, Mustafa Khairallah, Eik List and Sougata Mandal, “Context-Committing Security of Leveled Leakage-Resilient AEAD,” *IACR Transactions on Symmetric Cryptology* 2024(2), 2024, pp. 348–370. [doi:10.46586/tosc.v2024.i2.348-370](https://doi.org/10.46586/tosc.v2024.i2.348-370).
+- **Fault-integrity scope:** Sayandeep Saha, Mustafa Khairallah and Thomas Peyrin, “Exploring Integrity of AEADs with Faults: Definitions and Constructions,” *IACR Transactions on Symmetric Cryptology* 2022(4), 2022, pp. 291–324. [doi:10.46586/tosc.v2022.i4.291-324](https://doi.org/10.46586/tosc.v2022.i4.291-324).
+- **Combined leakage-and-fault scope:** Thomas Peters, Sayandeep Saha, Yaobin Shen and François-Xavier Standaert, “On Constructing AEs with Leakage and Faults,” *IACR Transactions on Symmetric Cryptology* 2025(4), 2025, pp. 199–230. [doi:10.46586/tosc.v2025.i4.199-230](https://doi.org/10.46586/tosc.v2025.i4.199-230).
+- **Partitioning-oracle requirements:** Julia Len, Paul Grubbs and Thomas Ristenpart, “Partitioning Oracle Attacks,” *30th USENIX Security Symposium*, 2021, pp. 195–212. [USENIX publication (no DOI)](https://www.usenix.org/conference/usenixsecurity21/presentation/len).
 
 ## What's Real vs. Simulated
 

@@ -215,13 +215,9 @@ export async function expectListSemanticsIntact(page: Page, label: string): Prom
  * the emulation is applied imperatively BEFORE the navigation and then
  * *asserted* from inside the page.
  *
- * The theme is seeded through `localStorage` rather than by clicking the toggle,
- * which also pins down a real failure mode: `index.html`'s anti-flash script
- * reads `localStorage.getItem('theme')` and the shared header's toggle writes
- * `localStorage.setItem('theme', …)`. If those keys drift apart the theme
- * silently stops persisting, and this boot fails on `data-theme` rather than
- * quietly scanning dark twice. The old gate reached light by CLICKING the
- * toggle, which cannot tell those two apart.
+ * The shipped page deliberately pins dark. For the required second-palette
+ * audit, `boot` applies the existing light variable set after navigation; no
+ * user-facing theme control or persistence contract is invented.
  *
  * The defaults are asserted at length because this lab's arrival state is NOT
  * empty and NOT obvious. `main.ts`'s `autoRun()` fires two clicks 60ms after
@@ -241,6 +237,7 @@ export async function boot(page: Page, theme: 'dark' | 'light'): Promise<void> {
   // iframes, where localStorage is unavailable and reading it throws.
   await page.addInitScript((t) => { if (window.top === window) localStorage.setItem('theme', t) }, theme)
   await page.goto('.')
+  if (theme === 'light') await page.locator('html').evaluate((root) => root.setAttribute('data-theme', 'light'))
   expect(
     await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
     'reduced-motion emulation must actually be in effect',
@@ -251,8 +248,8 @@ export async function boot(page: Page, theme: 'dark' | 'light'): Promise<void> {
   // All ten sections mount: intro, seven numbered panels, the research
   // property/fault-model comparison, and the scope notes.
   await expect(page.locator('#panels > section.panel')).toHaveCount(10)
-  // The committing-AE Attack Challenge (shared runner) mounts after the panels.
-  await expect(page.locator('#attack-challenge #student-state')).toHaveAttribute('data-state', 'ready')
+  // The committing-AE Challenge (shared runner) mounts after the exhibits.
+  await expect(page.locator('#challenge #student-state')).toHaveAttribute('data-state', 'ready')
   await expect(page.locator('#property-scope-h')).toBeVisible()
 
   // ── autoRun() has already produced two results ───────────────────────────
@@ -276,8 +273,8 @@ export async function boot(page: Page, theme: 'dark' | 'light'): Promise<void> {
   await expect(page.locator('#con-want')).toHaveValue('meet me at 9pm')
   await expect(page.locator('#ab-recip')).toHaveValue('I will find you')
   await expect(page.locator('#ab-mod')).toHaveValue('thanks, see you!')
-  await expect(page.locator('details')).toHaveCount(3 + 2) // + the runner's worked-example and extension disclosures
-  await expect(page.locator('#attack-challenge details')).toHaveCount(2)
+  await expect(page.locator('details')).toHaveCount(3 + 3) // + Python quick reference, worked answer and classroom disclosures
+  await expect(page.locator('#challenge details')).toHaveCount(3)
   await expect(page.locator('details[open]')).toHaveCount(0)
 
   await settle(page)
@@ -734,12 +731,26 @@ export async function driveAllStates(page: Page, theme: string): Promise<void> {
   await expect(page.locator('.fix-item.fails')).toHaveCount(1)
   await scanAt('panel 6 counterexample and ordinary controls, no commitment proof')
 
+  // ── Challenge: a real Python result, then the named oracle-error state ───
+  await page.locator('#challenge').scrollIntoViewIfNeeded()
+  await page.locator('#student-worked > summary').click()
+  await page.locator('#student-load-worked').click()
+  await page.locator('#student-step').click()
+  await expect(page.locator('#student-state')).toHaveAttribute('data-state', 'step', { timeout: 120_000 })
+  await expect(page.locator('#student-completed')).toHaveText('1')
+  await scanAt('Challenge one-game Python result')
+  await page.locator('#student-code').fill('def build_input() -> bytes:\n    oracle.aes(bytes(1))\n    return bytes(64)\n')
+  await page.locator('#student-run').click()
+  await expect(page.locator('#student-state')).toHaveAttribute('data-state', 'error', { timeout: 120_000 })
+  await expect(page.locator('#student-state')).toContainText('1 to 128')
+  await scanAt('Challenge named oracle error')
+
   // ── The three expert disclosures, opened the way a reader opens them ─────
   const summaries = page.locator('details:not([open]) > summary')
   for (let i = await summaries.count(); i > 0; i = await summaries.count()) {
     await summaries.first().click()
   }
-  // Three expert disclosures plus the challenge runner's two (worked example, extension).
-  await expect(page.locator('details[open]')).toHaveCount(5)
+  // Three expert disclosures plus the Challenge's three standard disclosures.
+  await expect(page.locator('details[open]')).toHaveCount(6)
   await scanAt('every expert disclosure open, the whole page populated')
 }

@@ -9,6 +9,53 @@ import { buildFixPanel } from './ui/fix'
 import { buildAffectedPanel, buildScopeNotes } from './ui/affected'
 import { buildPropertyScope } from './ui/property-scope'
 import { mountCmtChallenge } from './student-challenge'
+import { readingNoteMarkup, readingSectionMarkup, READING_DATA } from './reading'
+
+function installChallengeShell(): void {
+  const main = document.querySelector('main')
+  const hero = main?.querySelector('.cl-hero')
+  const panels = document.getElementById('panels')
+  const footer = document.querySelector('footer')
+  if (!main || !hero || !panels || !footer) throw new Error('The page shell is incomplete.')
+
+  const callout = document.createElement('p')
+  callout.className = 'challenge-callout'
+  callout.innerHTML = '<a href="#challenge">🎯 Challenge — write your own attack in Python and measure it →</a>'
+  hero.insertAdjacentElement('afterend', callout)
+
+  const challenge = document.createElement('section')
+  challenge.id = 'challenge'
+  challenge.setAttribute('aria-label', 'Challenge')
+  panels.append(challenge)
+
+  const reading = document.createElement('section')
+  reading.id = 'lecture-reading'
+  reading.className = 'lecture-reading'
+  reading.setAttribute('aria-labelledby', 'lecture-reading-title')
+  reading.innerHTML = readingSectionMarkup()
+  footer.before(reading)
+
+  const redirectLegacyChallengeHash = (): void => {
+    if (location.hash !== '#attack-challenge' && location.hash !== '#student-adversary') return
+    history.replaceState(null, '', '#challenge')
+    challenge.scrollIntoView({ block: 'start' })
+  }
+  redirectLegacyChallengeHash()
+  window.addEventListener('hashchange', redirectLegacyChallengeHash)
+}
+
+function installReadingNotes(): void {
+  for (const id of Object.keys(READING_DATA.exhibits)) {
+    if (id === 'challenge') continue
+    const heading = document.getElementById(id)
+    const host = heading?.closest('section') ?? heading?.parentElement
+    if (!heading || !host) throw new Error(`Further-reading exhibit ${id} is missing.`)
+    const note = document.createElement('p')
+    note.className = 'reading-note'
+    note.innerHTML = readingNoteMarkup(id as keyof typeof READING_DATA.exhibits)
+    host.append(note)
+  }
+}
 
 /** Plain-language on-ramp: what this is / why it matters, zero math, up front. */
 function buildIntro(): HTMLElement {
@@ -29,8 +76,9 @@ function buildIntro(): HTMLElement {
       'verified” is trusting something the math never promised. The primitive holds; the system’s assumption fails.',
     ]),
     h('p', { class: 'dim' }, [
-      'Everything below runs real AES-GCM in your browser via WebCrypto. The forgeries are accepted by WebCrypto’s own ',
-      'verifier — nothing here is simulated or faked.',
+      'The standard-GCM exhibits below run real AES-GCM in your browser, and WebCrypto’s own verifier accepts their ',
+      'forgeries. The Challenge labels its custom CAU-C1 and CAU-C4 controls separately and checks them against ',
+      'independent fixtures rather than attributing those constructions to WebCrypto.',
     ]),
   ])
 }
@@ -50,7 +98,9 @@ function mount(): void {
     buildPropertyScope(),
     buildScopeNotes(),
   )
+  installChallengeShell()
   mountCmtChallenge()
+  installReadingNotes()
   autoRun()
 }
 

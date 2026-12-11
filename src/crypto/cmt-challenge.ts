@@ -70,10 +70,36 @@ const FIELDS: Readonly<Record<CmtKind, readonly string[]>> = {
   'cau-c4-ad': ['aad1', 'aad2'],
 }
 
+/** Canonical Build serialization used by Python. JavaScript keeps the legacy
+ * named record so the authorized language toggle does not break old programs. */
+export const SERIALIZED_FIELDS: Readonly<Record<CmtKind, readonly (readonly [string, number])[]>> = {
+  'gcm-two-keys': [['c', 32], ['m1', 16], ['m2', 16]],
+  'cau-c1-two-keys': [['c', 32], ['m1', 16], ['m2', 16]],
+  'cau-c1-t24': [['key1', 16], ['key2', 16], ['aad1', 16], ['aad2', 16], ['c', 19], ['m1', 16], ['m2', 16]],
+  'cau-c1-ad': [['aad1', 32], ['aad2', 32]],
+  'cau-c4-ad': [['aad1', 32], ['aad2', 32]],
+}
+
+export function parseSerializedAnswer(kind: CmtKind, raw: Uint8Array): Answer {
+  const layout = SERIALIZED_FIELDS[kind]
+  const expected = layout.reduce((sum, [, length]) => sum + length, 0)
+  if (raw.length !== expected) {
+    throw new TypeError(`build_input() must return exactly ${expected} serialized bytes for this exercise; received ${raw.length}.`)
+  }
+  const out: Record<string, Uint8Array> = {}
+  let offset = 0
+  for (const [field, length] of layout) {
+    out[field] = raw.slice(offset, offset + length)
+    offset += length
+  }
+  return Object.freeze(out)
+}
+
 function parseAnswer(kind: CmtKind, raw: unknown): Answer {
   const fields = FIELDS[kind]
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw instanceof Uint8Array) {
-    throw new TypeError(`Return a record with the byte-array fields ${fields.join(', ')}.`)
+  if (raw instanceof Uint8Array) return parseSerializedAnswer(kind, raw)
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new TypeError(`Python build_input() returns the documented serialized bytes; JavaScript attack(oracle) returns a record with ${fields.join(', ')}.`)
   }
   const record = raw as Record<string, unknown>
   const keys = Object.keys(record)

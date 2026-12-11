@@ -29,7 +29,7 @@ const ROWS: Row[] = [
     spec: 'RFC 8439',
     status: 'vuln',
     label: 'Not committing',
-    note: ['Poly1305 is also a polynomial (one-time) MAC over a key-derived evaluation point, so the same two-key tag collision applies.'],
+    note: ['The cited key-commitment study finds this construction non-committing, but Poly1305 needs its own restrictions and arithmetic; this page does not reuse the displayed GCM equation as its derivation.'],
   },
   {
     name: 'AES-GCM-SIV',
@@ -99,8 +99,9 @@ export function buildAffectedPanel(): HTMLElement {
         'timing) whether a submitted ciphertext decrypted, you can craft ONE ciphertext that verifies under a whole ',
         'set of candidate keys at once — a “splitting” ciphertext. Each query then rules a large chunk of the keyspace ',
         'in or out, turning an online guessing attack into a binary search. Len, Grubbs, and Ristenpart (USENIX ',
-        'Security 2021) used exactly this against password-based AEAD in Shadowsocks and OPAQUE-style flows. Same root ',
-        'cause: AES-GCM does not commit to its key, so one ciphertext can belong to many.',
+        'Security 2021) built the attack against password-based AEAD in Shadowsocks and separately surveyed early ',
+        'nonconforming OPAQUE implementations as potentially vulnerable. Those are different kinds of evidence. The ',
+        'attack also needs a manageable candidate-key set and an observable acceptance signal.',
       ]),
     ]),
   ])

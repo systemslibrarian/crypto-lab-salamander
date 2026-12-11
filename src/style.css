@@ -811,7 +811,7 @@ body {
 
 /* --- Student committing-AE challenge (shared runner: crypto-lab-hidden-bit) ---
    The runner reads --student-* tokens; map them onto this lab's palette. */
-#attack-challenge.student-workspace {
+#challenge.student-workspace {
   --student-bg: var(--bg);
   --student-bg-raised: var(--panel);
   --student-surface: var(--panel);
@@ -842,4 +842,42 @@ body {
   border-radius: 10px;
   min-width: 0;
 }
-#attack-challenge.student-workspace .student-reference-code code { padding: 0; background-color: transparent; }
+#challenge.student-workspace .student-reference-code code { padding: 0; background-color: transparent; }
+
+.challenge-callout {
+  margin: 0 0 1.5rem;
+  padding: .7rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+}
+.challenge-callout a {
+  color: var(--accent-text);
+  font-weight: 700;
+  text-decoration-thickness: .08em;
+  text-underline-offset: .2em;
+}
+
+.reading-note {
+  margin-top: 1rem;
+  padding-top: .8rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: .9rem;
+}
+.reading-note a { color: var(--accent-text); }
+
+.lecture-reading {
+  max-width: var(--maxw);
+  margin: 2rem auto 0;
+  padding: 1.5rem clamp(1rem, 4vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.lecture-reading h2 { margin: 0 0 .6rem; }
+.lecture-reading > p { color: var(--text-dim); }
+.reading-list { padding-left: 1.35rem; line-height: 1.65; }
+.reading-list li { margin-block: .8rem; }
+.reading-refs { color: var(--text); font-weight: 700; }
+.reading-why { margin: .3rem 0 0; color: var(--text-dim); }

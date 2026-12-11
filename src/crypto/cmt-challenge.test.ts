@@ -8,9 +8,10 @@ import { createDecipheriv, createCipheriv } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { aesBlock, gcmEncrypt } from './aes'
 import { cauC1Decrypt, cauC1Encrypt, cauC4Decrypt, cauC4Encrypt, ghashAC } from './cau'
-import { AES_BUDGET, createCmtChallenge, judge, TRUNCATED_TAG_BYTES, webPlatform, type CmtKind } from './cmt-challenge'
+import { AES_BUDGET, createCmtChallenge, judge, parseSerializedAnswer, TRUNCATED_TAG_BYTES, webPlatform, type CmtKind } from './cmt-challenge'
 import { inv, mul, xor } from './gf128'
 import { GCM_TWO_KEY_ATTACK, GHASH_AD_COLLISION_ATTACK, TRUNCATED_BIRTHDAY_ATTACK } from '../student-programs'
+import vectors from '../../python/fixtures/vectors.json'
 
 const h = (s: string) => new Uint8Array(Buffer.from(s, 'hex'))
 const toHex = (b: Uint8Array) => Buffer.from(b).toString('hex')
@@ -49,27 +50,29 @@ function steer(H: Uint8Array, nonce: Uint8Array, C: Uint8Array, V: Uint8Array): 
 }
 
 describe('constructions match the specification and an independent implementation', () => {
-  const K = h('000102030405060708090a0b0c0d0e0f')
-  const N = h('202122232425262728292a2b')
-  const A = h('404142434445464748494a4b4c4d4e4f50515253')
-  const M = h('606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f8081828384858687')
+  const K = h(vectors.key)
+  const N = h(vectors.nonce)
+  const A = h(vectors.aad)
+  const M = h(vectors.message)
 
   it('the AES oracle matches FIPS-197 C.1 and WebCrypto', async () => {
-    const out = webPlatform.aesPairs(new Uint8Array([...K, ...h('00112233445566778899aabbccddeeff')]))
-    expect(toHex(out)).toBe('69c4e0d86a7b0430d8cdb78070b4c55a')
+    const out = webPlatform.aesPairs(new Uint8Array([...K, ...h(vectors.aes_block_input)]))
+    expect(toHex(out)).toBe(vectors.aes_block_output)
     const k2 = rand(16), b2 = rand(16)
     expect(toHex(webPlatform.aesPairs(new Uint8Array([...k2, ...b2])))).toBe(toHex(await aesBlock(k2, b2)))
   })
 
   it('CAU-C1 and CAU-C4 reproduce the Python vectors over multi-block inputs', async () => {
-    expect(toHex(await cauC1Encrypt(K, N, A, M))).toBe('a09470c7e2951f6ed321e5bf1da2fa11b8c007edf2235c931f1abd6cdb3e9324c805b00325a15f82c967205b860dec45b97a206d57228ad9')
-    expect(toHex(await cauC1Encrypt(K, N, A, M, 3))).toBe('a09470c7e2951f6ed321e5bf1da2fa11b8c007edf2235c931f1abd6cdb3e9324c805b00325a15f82c96720')
-    expect(toHex(await cauC4Encrypt(K, N, A, M))).toBe('e67ee44e8d8c812a4a3635018742dd58b933c24d5df932310ddae85515b452e22c785c3cb82df733423e51ab628e47c7684a5c119726857a')
+    expect(A.length).toBeGreaterThan(16)
+    expect(M.length).toBeGreaterThan(32)
+    expect(toHex(await cauC1Encrypt(K, N, A, M))).toBe(vectors.cau_c1)
+    expect(toHex(await cauC1Encrypt(K, N, A, M, 3))).toBe(vectors.cau_c1_t24)
+    expect(toHex(await cauC4Encrypt(K, N, A, M))).toBe(vectors.cau_c4)
   })
 
   it('CAU-C1 has GCM’s body, and its GHASH with GCM’s tag rule reproduces WebCrypto’s tag', async () => {
     const gcm = await gcmEncrypt(K, N, M, A)
-    expect(toHex(gcm)).toBe('a09470c7e2951f6ed321e5bf1da2fa11b8c007edf2235c931f1abd6cdb3e9324c805b00325a15f8261eaf390f513db0fe8655651071606bf')
+    expect(toHex(gcm)).toBe(vectors.gcm)
     const body = gcm.slice(0, M.length)
     expect(toHex((await cauC1Encrypt(K, N, A, M)).slice(0, M.length))).toBe(toHex(body))
     const H = nodeE(K, new Uint8Array(16))
@@ -193,6 +196,18 @@ describe('the checker refuses answers that are not commitment breaks', () => {
 })
 
 describe('game semantics', () => {
+  it('parses each documented Python serialization and rejects every wrong width', () => {
+    const twoKey = parseSerializedAnswer('gcm-two-keys', new Uint8Array(64))
+    expect(twoKey.c).toHaveLength(32)
+    expect(twoKey.m1).toHaveLength(16)
+    expect(twoKey.m2).toHaveLength(16)
+    const truncated = parseSerializedAnswer('cau-c1-t24', new Uint8Array(115))
+    expect(truncated.c).toHaveLength(19)
+    expect(() => parseSerializedAnswer('gcm-two-keys', new Uint8Array(63))).toThrow('exactly 64 serialized bytes')
+    expect(() => parseSerializedAnswer('cau-c1-t24', new Uint8Array(114))).toThrow('exactly 115 serialized bytes')
+    expect(() => parseSerializedAnswer('cau-c1-ad', new Uint8Array(65))).toThrow('exactly 64 serialized bytes')
+  })
+
   it('replaying a previous game’s winning answer loses in a new game', async () => {
     const first = await play('gcm-two-keys', GCM_TWO_KEY_ATTACK)
     expect(first.outcome.won).toBe(true)

@@ -7,3 +7,5 @@ playwright-report
 test-results
 .vite
 chat.md
+__pycache__/
+*.py[cod]

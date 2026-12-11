@@ -16,6 +16,44 @@ const FIELD = `  const big = b => b.reduce((a, x) => (a << 8n) | BigInt(x), 0n);
   const pack = list => { const p = new Uint8Array(32 * list.length); list.forEach(([k, b], i) => { p.set(k, 32 * i); p.set(b, 32 * i + 16); }); return p; };
   const counter = (nonce, n) => { const j = new Uint8Array(16); j.set(nonce); j[15] = n; return j; };  // J0 = N || 0^31 || 1`;
 
+/** The same GCM-field operations for the Python worked programs. */
+const PYTHON_FIELD = `    def big(data: bytes) -> int:
+        return int.from_bytes(data, 'big')
+
+    def field_bytes(value: int) -> bytes:
+        return value.to_bytes(16, 'big')
+
+    reduction = 0xe1 << 120
+
+    def multiply(x: int, y: int) -> int:
+        z, v = 0, y
+        for bit in range(127, -1, -1):
+            if (x >> bit) & 1:
+                z ^= v
+            v = (v >> 1) ^ reduction if v & 1 else v >> 1
+        return z
+
+    def inverse(value: int) -> int:
+        result, base, exponent = 1 << 127, value, (1 << 128) - 2
+        while exponent:
+            if exponent & 1:
+                result = multiply(result, base)
+            base = multiply(base, base)
+            exponent >>= 1
+        return result
+
+    def square(value: int) -> int:
+        return multiply(value, value)
+
+    def cube(value: int) -> int:
+        return multiply(square(value), value)
+
+    def pack(pairs: list[tuple[bytes, bytes]]) -> bytes:
+        return b''.join(key + block for key, block in pairs)
+
+    def counter(nonce: bytes, number: int) -> bytes:
+        return nonce + number.to_bytes(4, 'big')`;
+
 /** B1: one GCM ciphertext that verifies under two given keys. */
 export const GCM_TWO_KEY_ATTACK = `async function attack(oracle) {
   const p = await oracle.challenge(null);
@@ -40,6 +78,34 @@ ${FIELD}
   const m1 = bytes(x).map((v, i) => v ^ ks1[i]), m2 = bytes(x).map((v, i) => v ^ ks2[i]);
   return { c, m1, m2 };
 }`;
+
+/** Python Build entry: c || m1 || m2 (32 + 16 + 16 bytes). */
+export const PYTHON_GCM_TWO_KEY_ATTACK = `def build_input() -> bytes:
+    p = oracle.challenge(None)
+${PYTHON_FIELD}
+    zero = bytes(16)
+    j0, j1 = counter(p['nonce'], 1), counter(p['nonce'], 2)
+    encrypted = oracle.aes(pack([
+        (p['key1'], zero), (p['key1'], j0), (p['key1'], j1),
+        (p['key2'], zero), (p['key2'], j0), (p['key2'], j1),
+    ]))
+
+    def block(index: int) -> bytes:
+        return encrypted[16 * index:16 * index + 16]
+
+    h1, mask1, stream1 = big(block(0)), big(block(1)), block(2)
+    h2, mask2, stream2 = big(block(3)), big(block(4)), block(5)
+    associated = big(p['aad'])
+    lengths = (128 << 64) | 128
+    right = multiply(associated, cube(h1) ^ cube(h2)) ^ multiply(lengths, h1 ^ h2) ^ mask1 ^ mask2
+    body_number = multiply(right, inverse(square(h1) ^ square(h2)))
+    tag_number = multiply(associated, cube(h1)) ^ multiply(body_number, square(h1)) ^ multiply(lengths, h1) ^ mask1
+    body = field_bytes(body_number)
+    ciphertext = body + field_bytes(tag_number)
+    message1 = xor(body, stream1)
+    message2 = xor(body, stream2)
+    return ciphertext + message1 + message2
+`;
 
 /** B3: birthday search for a 24-bit CAU-C1 tag collision across keys. */
 export const TRUNCATED_BIRTHDAY_ATTACK = `async function attack(oracle) {
@@ -83,6 +149,52 @@ ${FIELD}
   };
 }`;
 
+/** Python Build entry: key1 || key2 || aad1 || aad2 || c || m1 || m2. */
+export const PYTHON_TRUNCATED_BIRTHDAY_ATTACK = `def build_input() -> bytes:
+    import os
+
+    p = oracle.challenge(None)
+${PYTHON_FIELD}
+    target = bytes([0x5a]) * 16
+    tag_bytes = p['tagBytes']
+    seen: dict[bytes, bytes] = {}
+    found = None
+    for _ in range(64):
+        keys = [os.urandom(16) for _ in range(128)]
+        encrypted = oracle.aes(pack([(key, target) for key in keys]))
+        for index, key in enumerate(keys):
+            value = xor(encrypted[16 * index:16 * index + tag_bytes], target[:tag_bytes])
+            if value in seen:
+                found = (seen[value], key, value)
+                break
+            seen[value] = key
+        if found is not None:
+            break
+    if found is None:
+        zero = bytes(16)
+        return zero + zero + zero + zero + bytes(16 + tag_bytes) + zero + zero
+
+    key1, key2, tag = found
+    body = bytes(16)
+    j0, j1 = counter(p['nonce'], 1), counter(p['nonce'], 2)
+    encrypted = oracle.aes(pack([
+        (key1, bytes(16)), (key1, j1),
+        (key2, bytes(16)), (key2, j1),
+    ]))
+    h1, stream1 = big(encrypted[0:16]), encrypted[16:32]
+    h2, stream2 = big(encrypted[32:48]), encrypted[48:64]
+    lengths = (128 << 64) | 128
+
+    def steer(h: int) -> bytes:
+        numerator = big(target) ^ big(j0) ^ multiply(big(body), square(h)) ^ multiply(lengths, h)
+        return field_bytes(multiply(numerator, inverse(cube(h))))
+
+    aad1, aad2 = steer(h1), steer(h2)
+    ciphertext = body + tag
+    message1, message2 = xor(body, stream1), xor(body, stream2)
+    return key1 + key2 + aad1 + aad2 + ciphertext + message1 + message2
+`;
+
 /** B4: two associated-data strings with the same CAU-C1 ciphertext. */
 export const GHASH_AD_COLLISION_ATTACK = `async function attack(oracle) {
   const p = await oracle.challenge(null);
@@ -99,6 +211,56 @@ ${FIELD}
   bytes(d1).forEach((v, i) => { aad2[16 + i] ^= v; });
   return { aad1, aad2 };
 }`;
+
+/** Python Build entry: aad1 || aad2 (32 bytes each). */
+export const PYTHON_GHASH_AD_COLLISION_ATTACK = `def build_input() -> bytes:
+    import os
+
+    p = oracle.challenge(None)
+${PYTHON_FIELD}
+    h = big(oracle.aes(pack([(p['key'], bytes(16))]))[0:16])
+    aad1 = os.urandom(32)
+    delta1 = big(os.urandom(16)) | 1
+    delta0 = multiply(delta1, inverse(h))
+    aad2 = bytearray(aad1)
+    for index, value in enumerate(field_bytes(delta0)):
+        aad2[index] ^= value
+    for index, value in enumerate(field_bytes(delta1)):
+        aad2[16 + index] ^= value
+    return aad1 + bytes(aad2)
+`;
+
+export const PYTHON_TWO_KEY_STARTER = `def build_input() -> bytes:
+    # Public parameters: nonce, key1, key2, aad, tagBytes, aesBudget.
+    p = oracle.challenge(None)
+    # oracle.aes(pairs) accepts packed 16-byte-key || 16-byte-block pairs.
+    # Return exactly c || m1 || m2: 32 + 16 + 16 bytes.
+    ciphertext = bytes(32)
+    message1 = bytes(16)
+    message2 = bytes(16)
+    return ciphertext + message1 + message2
+`;
+
+export const PYTHON_TRUNCATED_STARTER = `def build_input() -> bytes:
+    # Public parameters: nonce, tagBytes, aesBudget. You choose both keys and AADs.
+    p = oracle.challenge(None)
+    # Return key1 || key2 || aad1 || aad2 || c || m1 || m2.
+    # Widths are 16, 16, 16, 16, 19, 16, 16 bytes (115 total).
+    key1, key2 = bytes(16), bytes([1]) * 16
+    aad1 = aad2 = bytes(16)
+    ciphertext = bytes(16 + p['tagBytes'])
+    message1 = message2 = bytes(16)
+    return key1 + key2 + aad1 + aad2 + ciphertext + message1 + message2
+`;
+
+export const PYTHON_AD_STARTER = `def build_input() -> bytes:
+    # Public parameters: nonce, key, message.
+    p = oracle.challenge(None)
+    # Return aad1 || aad2, exactly 32 bytes per associated-data string.
+    aad1 = bytes(32)
+    aad2 = bytes([1]) * 32
+    return aad1 + aad2
+`;
 
 export const TWO_KEY_STARTER = `async function attack(oracle) {
   // p = { nonce, key1, key2, aad, tagBytes, aesBudget }: all public.

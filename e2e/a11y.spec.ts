@@ -26,7 +26,7 @@ import {
  * the consistent view when both messages agree; panel 6's three candidate fixes,
  * two ordinary controls and one AAD-hash counterexample; and finally all three expert
  * disclosures opened by clicking their summaries. Every one of those states is
- * scanned, in the configured dark theme, at desktop and phone width.
+ * scanned in both supported themes, at desktop and phone width.
  *
  * See `gate.ts` for why nothing is injected into the page (this lab OPTS IN to
  * motion under `prefers-reduced-motion: no-preference` rather than cancelling it
@@ -36,7 +36,7 @@ import {
  * `violations` is not the whole oracle.
  */
 
-for (const theme of ['dark'] as const) {
+for (const theme of ['dark', 'light'] as const) {
   test(`no WCAG A/AA violations in ${theme} theme`, async ({ page }) => {
     test.setTimeout(900_000)
     const errors = watchPageErrors(page)
