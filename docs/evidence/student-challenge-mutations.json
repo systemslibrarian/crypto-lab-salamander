@@ -1,32 +1,40 @@
 {
-  "recordedAt": "2026-12-07T17:36:23.793Z",
-  "baselinePassed": 20,
+  "recordedAt": "2026-12-11T09:04:56.863Z",
+  "baselinePassed": 21,
   "baselineBuildPassed": true,
-  "validationCommand": "npm run build (tsc && vite build)",
+  "validationCommand": "npm run build (tsc --noEmit && vite build)",
   "sources": {
-    "src/crypto/cmt-challenge.ts": "b9fc879dc78b728917fdfd5d6c1985801625b1fe75d33ef659695b2f12bd0f15",
+    "src/crypto/cmt-challenge.ts": "8b8fcfb6fb502858ce7a5e9a8381219dd588f281dbc06486a4002744e83508bc",
     "src/crypto/cau.ts": "ce52fa5b13cc31adcd3d037a3c839cfd086d2390dd6ef650660b7948f39b3268"
   },
   "testsSha256": {
-    "src/crypto/cmt-challenge.test.ts": "d6dbfd5d207a8a2708905eee968bd5783f20f35e6deacfd3f7714fba9e7dd32e"
+    "src/crypto/cmt-challenge.test.ts": "2d30eec818f21e3948375a9e68133342d678449ea95bf8d42065587fd8b5669a"
   },
-  "runnerSha256": "29b07d4c1152be6a2238cf07ae09419fac61867196366291c27d62876bb438fb",
+  "runnerSha256": "55f548b165b4f20defe7a0faf111e814453b43ddad031b77ff6e319beb15eeb4",
   "sharedRunner": {
-    "resolved": "git+https://github.com/systemslibrarian/crypto-lab-hidden-bit.git#3e8d83cefb86f63d8526b5fd3c25f6b37a2acde6",
-    "integrity": "sha512-w1iHeoynHD4Bjuyv01Vcgbtt3vgHykq8zE3jpe9Nfpyo1TNEHzctvEN3wl8muwrKHmoIIAz7GwNfJJpsvMW9gA=="
+    "resolved": "git+https://github.com/systemslibrarian/crypto-lab-hidden-bit.git#b70969fc88ded0ca8c983a9d1874f720072fbbd8",
+    "integrity": "sha512-5S1yDr3Xif6/Ps52uUXmHxkPPZN7HIDRRDOT/iXcAAL0mqEoVEHqjWgyUPlIXJ76ZjORxd5aqcA3pzFp/V/Ozg=="
+  },
+  "baselineBundle": {
+    "name": "index-DhFBSgmR.js",
+    "sha256": "618d4042270e760bc1e813b16c52e1876f3061d26e344ccacba8f724d87e3c60"
   },
   "mutations": [
     {
       "name": "equal keys accepted in the truncated game",
       "owner": "the checker refuses answers that are not commitment breaks key1 equal to key2 does not count, even when both decryptions hold",
       "failureMessages": [
-        "AssertionError: expected true to be false // Object.is equality\n    at /tmp/salamander-challenge-mutations-hSQkt1/src/crypto/cmt-challenge.test.ts:154:19\n    at async file:///home/claude/src/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+        "AssertionError: expected true to be false // Object.is equality\n    at /private/var/folders/wz/rhjpp_9d3ql1ykjyrjtwjjwr0000gn/T/salamander-challenge-mutations-OH5G1a/src/crypto/cmt-challenge.test.ts:157:19\n    at async file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
       ],
       "otherFailures": [],
       "typecheckPassed": true,
       "buildPassed": true,
+      "bundle": {
+        "name": "index-DukcVJtO.js",
+        "sha256": "f9a823e985168d95cccc32bb9c7fca2e35eece181911cfa0fa9f4d2a756a2f8b"
+      },
       "mutatedSha256": {
-        "src/crypto/cmt-challenge.ts": "be420dfd492d170e57f1e81d47f808e6af75a629e53d763aac14c62874c845bf"
+        "src/crypto/cmt-challenge.ts": "fd1e5c049bd31cd537e8b949508afb89ccdab10b47f1823612bfcb4ef807635b"
       },
       "killed": true
     },
@@ -34,15 +42,19 @@
       "name": "checker decrypts under the first key only",
       "owner": "the checker refuses answers that are not commitment breaks an honest single encryption never wins",
       "failureMessages": [
-        "AssertionError: expected true to be false // Object.is equality\n    at /tmp/salamander-challenge-mutations-hSQkt1/src/crypto/cmt-challenge.test.ts:137:21\n    at async file:///home/claude/src/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+        "AssertionError: expected true to be false // Object.is equality\n    at /private/var/folders/wz/rhjpp_9d3ql1ykjyrjtwjjwr0000gn/T/salamander-challenge-mutations-OH5G1a/src/crypto/cmt-challenge.test.ts:140:21\n    at async file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
       ],
       "otherFailures": [
         "the checker refuses answers that are not commitment breaks a ciphertext whose stated messages disagree with its decryptions loses"
       ],
       "typecheckPassed": true,
       "buildPassed": true,
+      "bundle": {
+        "name": "index-D_29CR7Z.js",
+        "sha256": "45015941b2903a98e82ec791605146d49080cf4b906fd21407ce2507c19d10aa"
+      },
       "mutatedSha256": {
-        "src/crypto/cmt-challenge.ts": "6a59c27df03cb2c66f4e989406c2e1d6a8d18d2b4b8ffffd383ec487549f6d65"
+        "src/crypto/cmt-challenge.ts": "56693dfb5fbf6eb843f5ef2051c4d24bdf59ff0b3c48a9fa9d83da5d56af4ca0"
       },
       "killed": true
     },
@@ -50,13 +62,17 @@
       "name": "stated messages ignored",
       "owner": "the checker refuses answers that are not commitment breaks a ciphertext whose stated messages disagree with its decryptions loses",
       "failureMessages": [
-        "AssertionError: expected true to be false // Object.is equality\n    at /tmp/salamander-challenge-mutations-hSQkt1/src/crypto/cmt-challenge.test.ts:147:25\n    at async file:///home/claude/src/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+        "AssertionError: expected true to be false // Object.is equality\n    at /private/var/folders/wz/rhjpp_9d3ql1ykjyrjtwjjwr0000gn/T/salamander-challenge-mutations-OH5G1a/src/crypto/cmt-challenge.test.ts:150:25\n    at async file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
       ],
       "otherFailures": [],
       "typecheckPassed": true,
       "buildPassed": true,
+      "bundle": {
+        "name": "index-3rsWhw88.js",
+        "sha256": "2d2980d3bc9337809290ba465df48e33b178b9dbf359721af19fd6a7c32c470d"
+      },
       "mutatedSha256": {
-        "src/crypto/cmt-challenge.ts": "a856f2654246d72225443f93346b6e18eb319fc347158074edca76825e14fea2"
+        "src/crypto/cmt-challenge.ts": "2f6dcc6156d7f9067b1d4417ef05d26b7da5f09e68f45c017170885c4070d3ce"
       },
       "killed": true
     },
@@ -64,13 +80,17 @@
       "name": "encryption-form check uses the first key only",
       "owner": "the checker refuses answers that are not commitment breaks an honest single encryption never wins",
       "failureMessages": [
-        "AssertionError: expected false to be true // Object.is equality\n    at /tmp/salamander-challenge-mutations-hSQkt1/src/crypto/cmt-challenge.test.ts:138:22\n    at async file:///home/claude/src/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+        "AssertionError: expected false to be true // Object.is equality\n    at /private/var/folders/wz/rhjpp_9d3ql1ykjyrjtwjjwr0000gn/T/salamander-challenge-mutations-OH5G1a/src/crypto/cmt-challenge.test.ts:141:22\n    at async file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
       ],
       "otherFailures": [],
       "typecheckPassed": true,
       "buildPassed": true,
+      "bundle": {
+        "name": "index-DbaUOa3n.js",
+        "sha256": "67ad45a6f0ddd779950dd14f526241966ffa1b5034d48235540ed871ab529ab3"
+      },
       "mutatedSha256": {
-        "src/crypto/cmt-challenge.ts": "38013c60f74648a19b1d843ada8e7c1d7626d084d200f5d2da54ab4457da9be0"
+        "src/crypto/cmt-challenge.ts": "7831182de5ff7e9dc128797ef17b85912fe191dff5d15f00647c9cfd77473ac7"
       },
       "killed": true
     },
@@ -78,7 +98,7 @@
       "name": "CAU-C1 tag reverts to the GCM tag",
       "owner": "worked programs reach the predicted outcomes the GCM free-block program loses every CAU-C1 game",
       "failureMessages": [
-        "AssertionError: expected 12 to be +0 // Object.is equality\n    at /tmp/salamander-challenge-mutations-hSQkt1/src/crypto/cmt-challenge.test.ts:103:18\n    at async file:///home/claude/src/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+        "AssertionError: expected 12 to be +0 // Object.is equality\n    at /private/var/folders/wz/rhjpp_9d3ql1ykjyrjtwjjwr0000gn/T/salamander-challenge-mutations-OH5G1a/src/crypto/cmt-challenge.test.ts:106:18\n    at async file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
       ],
       "otherFailures": [
         "constructions match the specification and an independent implementation CAU-C1 and CAU-C4 reproduce the Python vectors over multi-block inputs",
@@ -86,6 +106,10 @@
       ],
       "typecheckPassed": true,
       "buildPassed": true,
+      "bundle": {
+        "name": "index-Dt3c22be.js",
+        "sha256": "36ef5a8f6362c291296d2014a8ec52a05f9bebcc3619a2820b6f3ad41da426cf"
+      },
       "mutatedSha256": {
         "src/crypto/cau.ts": "5ee26c1962224219712e0d1f6c0b2199f35786d19d47e5fcf8c893c493f58a66"
       },
@@ -95,7 +119,7 @@
       "name": "CAU-C1 drops the Davies-Meyer feed-forward",
       "owner": "the checker refuses answers that are not commitment breaks the inversion program loses against CAU-C1, because of the feed-forward",
       "failureMessages": [
-        "AssertionError: expected true to be false // Object.is equality\n    at /tmp/salamander-challenge-mutations-hSQkt1/src/crypto/cmt-challenge.test.ts:172:19\n    at async file:///home/claude/src/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+        "AssertionError: expected true to be false // Object.is equality\n    at /private/var/folders/wz/rhjpp_9d3ql1ykjyrjtwjjwr0000gn/T/salamander-challenge-mutations-OH5G1a/src/crypto/cmt-challenge.test.ts:175:19\n    at async file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
       ],
       "otherFailures": [
         "constructions match the specification and an independent implementation CAU-C1 and CAU-C4 reproduce the Python vectors over multi-block inputs",
@@ -103,6 +127,10 @@
       ],
       "typecheckPassed": true,
       "buildPassed": true,
+      "bundle": {
+        "name": "index-NVlexZ-E.js",
+        "sha256": "d01bb257a0108b2344f886e58b075ca314e18f3f5cb17e8b86c48651f0868130"
+      },
       "mutatedSha256": {
         "src/crypto/cau.ts": "f9bf2d0532c72a0a453d53f90823a4a0c016014aa52c8507b6a0fbd061fdd872"
       },
@@ -112,13 +140,17 @@
       "name": "HtE subkey ignores the associated data",
       "owner": "worked programs reach the predicted outcomes the GHASH-collision program loses against CAU-C4",
       "failureMessages": [
-        "AssertionError: expected 12 to be +0 // Object.is equality\n    at /tmp/salamander-challenge-mutations-hSQkt1/src/crypto/cmt-challenge.test.ts:123:18\n    at async file:///home/claude/src/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+        "AssertionError: expected 12 to be +0 // Object.is equality\n    at /private/var/folders/wz/rhjpp_9d3ql1ykjyrjtwjjwr0000gn/T/salamander-challenge-mutations-OH5G1a/src/crypto/cmt-challenge.test.ts:126:18\n    at async file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
       ],
       "otherFailures": [
         "constructions match the specification and an independent implementation CAU-C1 and CAU-C4 reproduce the Python vectors over multi-block inputs"
       ],
       "typecheckPassed": true,
       "buildPassed": true,
+      "bundle": {
+        "name": "index-CPVlmbgV.js",
+        "sha256": "145523e9663d602cca681fe72725b37888efa9b23c60dcaaca483c21201a31a3"
+      },
       "mutatedSha256": {
         "src/crypto/cau.ts": "f7106ed4e018a36d83c657531fdea28b6567348ba58bc9b67abce7db8ca8118a"
       },
@@ -128,13 +160,17 @@
       "name": "tag truncated to 8 bits",
       "owner": "the checker refuses answers that are not commitment breaks two keys whose Davies-Meyer outputs agree on 8 bits but not on the 24-bit tag lose",
       "failureMessages": [
-        "AssertionError: expected true to be false // Object.is equality\n    at /tmp/salamander-challenge-mutations-hSQkt1/src/crypto/cmt-challenge.test.ts:191:19\n    at async file:///home/claude/src/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+        "AssertionError: expected true to be false // Object.is equality\n    at /private/var/folders/wz/rhjpp_9d3ql1ykjyrjtwjjwr0000gn/T/salamander-challenge-mutations-OH5G1a/src/crypto/cmt-challenge.test.ts:194:19\n    at async file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
       ],
       "otherFailures": [],
       "typecheckPassed": true,
       "buildPassed": true,
+      "bundle": {
+        "name": "index-CYXAeuRE.js",
+        "sha256": "7b6c1dc7798f71c5c6a63d9e47f0cccc2426550520a9066fdc8c788793b7c6c7"
+      },
       "mutatedSha256": {
-        "src/crypto/cmt-challenge.ts": "ef45be6c2c5a760d0bf25637ed25849d377959dd9d0e2da92c2d405969d98493"
+        "src/crypto/cmt-challenge.ts": "c3eda490929372d5a599a787a95864b944a66f219b829fb80d4da598b58f7e5a"
       },
       "killed": true
     },
@@ -142,13 +178,17 @@
       "name": "identical associated data accepted for CMT-3",
       "owner": "the checker refuses answers that are not commitment breaks identical associated data does not count as a CMT-3 win",
       "failureMessages": [
-        "AssertionError: expected true to be false // Object.is equality\n    at /tmp/salamander-challenge-mutations-hSQkt1/src/crypto/cmt-challenge.test.ts:160:19\n    at async file:///home/claude/src/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+        "AssertionError: expected true to be false // Object.is equality\n    at /private/var/folders/wz/rhjpp_9d3ql1ykjyrjtwjjwr0000gn/T/salamander-challenge-mutations-OH5G1a/src/crypto/cmt-challenge.test.ts:163:19\n    at async file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
       ],
       "otherFailures": [],
       "typecheckPassed": true,
       "buildPassed": true,
+      "bundle": {
+        "name": "index-ggqzJb95.js",
+        "sha256": "8b14dd4d320e1ab90d3b95d018d78795ca01f9177d02aea96c3c0708e77f619e"
+      },
       "mutatedSha256": {
-        "src/crypto/cmt-challenge.ts": "0d5ac0f5d15328229260737d0d1cfd3d73f8e483e8c817a320cdd99ce987f50b"
+        "src/crypto/cmt-challenge.ts": "59b2cfcf01b83b9fa11a023428be0508a939d94fe045601857cc1003d557c27a"
       },
       "killed": true
     },
@@ -156,13 +196,17 @@
       "name": "public parameters repeat across games",
       "owner": "game semantics replaying a previous game’s winning answer loses in a new game",
       "failureMessages": [
-        "AssertionError: expected true to be false // Object.is equality\n    at /tmp/salamander-challenge-mutations-hSQkt1/src/crypto/cmt-challenge.test.ts:200:69\n    at async file:///home/claude/src/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+        "AssertionError: expected true to be false // Object.is equality\n    at /private/var/folders/wz/rhjpp_9d3ql1ykjyrjtwjjwr0000gn/T/salamander-challenge-mutations-OH5G1a/src/crypto/cmt-challenge.test.ts:215:69\n    at async file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
       ],
       "otherFailures": [],
       "typecheckPassed": true,
       "buildPassed": true,
+      "bundle": {
+        "name": "index-nM5CIzSe.js",
+        "sha256": "de5a2c4eb479912061175b664db6a23572166ffc6cffb0bdb094f9a8ae2b400a"
+      },
       "mutatedSha256": {
-        "src/crypto/cmt-challenge.ts": "dbf7bf34a53d41491a220d4fa01de7e71238f0e372e68b2073c7beb900da4180"
+        "src/crypto/cmt-challenge.ts": "73de8c5e3cfb46f82f71811433f726a0047949079d012fe1623aad3f337194ce"
       },
       "killed": true
     },
@@ -170,13 +214,17 @@
       "name": "AES budget not enforced",
       "owner": "game semantics the AES oracle refuses work beyond 16,384 blocks, and the failure is fatal",
       "failureMessages": [
-        "Error: promise resolved \"Uint8Array[ 102, 233, 75, 212, …(-222) ]\" instead of rejecting\n    at _Assertion.__VITEST_REJECTS__ (file:///home/claude/src/crypto-lab-salamander/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:2181:33)\n    at _Assertion.propertyGetter (file:///home/claude/src/crypto-lab-salamander/node_modules/chai/index.js:1607:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///home/claude/src/crypto-lab-salamander/node_modules/chai/index.js:1696:22)\n    at /tmp/salamander-challenge-mutations-hSQkt1/src/crypto/cmt-challenge.test.ts:207:55\n    at async"
+        "Error: promise resolved \"Uint8Array[ 102, 233, 75, 212, …(-222) ]\" instead of rejecting\n    at Assertion.__VITEST_REJECTS__ (file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:2181:33)\n    at Assertion.propertyGetter (file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/chai/index.js:1607:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/chai/index.js:1696:22)\n    at /private/var/folders/wz/rhjpp_9d3ql1ykjyrjtwjjwr0000gn/T/salamander-challenge-mutations-OH5"
       ],
       "otherFailures": [],
       "typecheckPassed": true,
       "buildPassed": true,
+      "bundle": {
+        "name": "index-Ba21fkDV.js",
+        "sha256": "9aa27bc9c291527ba35d94adf27d802e93e29743c5b9da48307127e57f61eb0b"
+      },
       "mutatedSha256": {
-        "src/crypto/cmt-challenge.ts": "728d273891fed29d5bde31d66e342843aa71cb27d2e912258243cd202b921e36"
+        "src/crypto/cmt-challenge.ts": "5d8a6f969750b3c316dceb3a0f3de858449aa6c269f90d8e92bbcd0c428c7be9"
       },
       "killed": true
     },
@@ -184,13 +232,17 @@
       "name": "forgotten sticky failure",
       "owner": "game semantics the AES oracle refuses work beyond 16,384 blocks, and the failure is fatal",
       "failureMessages": [
-        "Error: promise resolved \"{ …(3) }\" instead of rejecting\n    at _Assertion.__VITEST_REJECTS__ (file:///home/claude/src/crypto-lab-salamander/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:2181:33)\n    at _Assertion.propertyGetter (file:///home/claude/src/crypto-lab-salamander/node_modules/chai/index.js:1607:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///home/claude/src/crypto-lab-salamander/node_modules/chai/index.js:1696:22)\n    at /tmp/salamander-challenge-mutations-hSQkt1/src/crypto/cmt-challenge.test.ts:208:47\n    at async file:///home/claude/src/crypto-"
+        "Error: promise resolved \"{ …(3) }\" instead of rejecting\n    at Assertion.__VITEST_REJECTS__ (file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:2181:33)\n    at Assertion.propertyGetter (file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/chai/index.js:1607:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/chai/index.js:1696:22)\n    at /private/var/folders/wz/rhjpp_9d3ql1ykjyrjtwjjwr0000gn/T/salamander-challenge-mutations-OH5G1a/src/crypto/cmt-challenge.tes"
       ],
       "otherFailures": [],
       "typecheckPassed": true,
       "buildPassed": true,
+      "bundle": {
+        "name": "index-CIRFov3k.js",
+        "sha256": "1f7d1670ad2090123527068fd4037a387da7ea9918a390dae9f80c7127c6f595"
+      },
       "mutatedSha256": {
-        "src/crypto/cmt-challenge.ts": "85a8b6cc9e3ccc91210a2032758bad020a54dca5d0c84b14cd32a60ab77e84c0"
+        "src/crypto/cmt-challenge.ts": "f7ba99bf3dcfe80148c02e25a03009c0be803519cf68732f11a2ab6804f78ba5"
       },
       "killed": true
     },
@@ -198,13 +250,17 @@
       "name": "scored with pending query",
       "owner": "game semantics rejects a result while a query is outstanding",
       "failureMessages": [
-        "Error: promise resolved \"{ won: false, …(4) }\" instead of rejecting\n    at _Assertion.__VITEST_REJECTS__ (file:///home/claude/src/crypto-lab-salamander/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:2181:33)\n    at _Assertion.propertyGetter (file:///home/claude/src/crypto-lab-salamander/node_modules/chai/index.js:1607:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///home/claude/src/crypto-lab-salamander/node_modules/chai/index.js:1696:22)\n    at /tmp/salamander-challenge-mutations-hSQkt1/src/crypto/cmt-challenge.test.ts:225:105"
+        "Error: promise resolved \"{ won: false, …(4) }\" instead of rejecting\n    at Assertion.__VITEST_REJECTS__ (file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/vitest/dist/chunks/index.D5jWOaqm.js:2181:33)\n    at Assertion.propertyGetter (file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/chai/index.js:1607:27)\n    at Reflect.get (<anonymous>)\n    at Object.proxyGetter [as get] (file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/chai/index.js:1696:22)\n    at /private/var/folders/wz/rhjpp_9d3ql1ykjyrjtwjjwr0000gn/T/salamander-challenge-mutations-OH5G1a/src/crypto/cmt-c"
       ],
       "otherFailures": [],
       "typecheckPassed": true,
       "buildPassed": true,
+      "bundle": {
+        "name": "index-DuW1yQ_Y.js",
+        "sha256": "827b523e138d0b229a13588699b15b90df62c84e531c88843e01fc251bc9e6df"
+      },
       "mutatedSha256": {
-        "src/crypto/cmt-challenge.ts": "b50240c0907507928388a0860049dd80d467e22365e97ea00666c0162f058ded"
+        "src/crypto/cmt-challenge.ts": "73763516da8ed5f19d0b3eed8385520b0be53ed8d86e67c9825b94712d58b704"
       },
       "killed": true
     },
@@ -212,7 +268,7 @@
       "name": "AES oracle uses the first key for every pair",
       "owner": "worked programs reach the predicted outcomes the 24-bit birthday program succeeds at about 0.865 with 8192 keys",
       "failureMessages": [
-        "AssertionError: expected 0 to be greater than or equal to 41\n    at /tmp/salamander-challenge-mutations-hSQkt1/src/crypto/cmt-challenge.test.ts:110:18\n    at async file:///home/claude/src/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
+        "AssertionError: expected 0 to be greater than or equal to 41\n    at /private/var/folders/wz/rhjpp_9d3ql1ykjyrjtwjjwr0000gn/T/salamander-challenge-mutations-OH5G1a/src/crypto/cmt-challenge.test.ts:113:18\n    at async file:///Users/gmcas/repos/crypto-lab-salamander/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:20"
       ],
       "otherFailures": [
         "worked programs reach the predicted outcomes the GCM free-block program wins every GCM game",
@@ -220,13 +276,21 @@
       ],
       "typecheckPassed": true,
       "buildPassed": true,
+      "bundle": {
+        "name": "index-BeR4VMrV.js",
+        "sha256": "84f64cfe2f2358e088582cb50e9c7b3e35a96477dff97832d9f4a6467c391127"
+      },
       "mutatedSha256": {
-        "src/crypto/cmt-challenge.ts": "7cdc946e2e6a69868630ec0dc6d036ff85c4d60977e39e0444f635507e4c99ce"
+        "src/crypto/cmt-challenge.ts": "08743293423271fc855c5d6f1ba8f5a30857f0ba72990c1fae4e837c567d5973"
       },
       "killed": true
     }
   ],
-  "restoredPassed": 20,
+  "restoredPassed": 21,
   "restored": true,
-  "allKilled": true
+  "allKilled": true,
+  "restoredBundle": {
+    "name": "index-DhFBSgmR.js",
+    "sha256": "618d4042270e760bc1e813b16c52e1876f3061d26e344ccacba8f724d87e3c60"
+  }
 }

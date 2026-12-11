@@ -6,7 +6,7 @@
  *
  * Writes test-results/student-challenge-mutations.json as evidence.
  */
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -68,11 +68,12 @@ const evidence = {
   recordedAt: new Date().toISOString(),
   baselinePassed: 0,
   baselineBuildPassed: false,
-  validationCommand: 'npm run build (tsc && vite build)',
+  validationCommand: 'npm run build (tsc --noEmit && vite build)',
   sources: Object.fromEntries(Object.entries(originals).map(([file, text]) => [file, digest(text)])),
   testsSha256: Object.fromEntries(TESTS.map((file) => [file, digest(readFileSync(join(root, file), 'utf8'))])),
   runnerSha256: digest(readFileSync(fileURLToPath(import.meta.url), 'utf8')),
   sharedRunner: { resolved: lockedRunner.resolved, integrity: lockedRunner.integrity },
+  baselineBundle: undefined,
   mutations: [],
   restoredPassed: 0,
   restored: false,
@@ -82,6 +83,13 @@ const evidence = {
 function requireBuild(label) {
   const result = spawnSync('npm', ['run', 'build'], { cwd: temporary, encoding: 'utf8', timeout: 120_000, maxBuffer: 8 * 1024 * 1024 });
   if (result.error || result.status !== 0) throw new Error(`${label} did not typecheck and build: ${result.error ?? result.stdout + result.stderr}`);
+}
+
+function builtEntry() {
+  const names = readdirSync(join(temporary, 'dist', 'assets')).filter((name) => /^index-[A-Za-z0-9_-]+\.js$/.test(name));
+  if (names.length !== 1) throw new Error(`Expected one index-<hash>.js entry after build; found ${names.join(', ') || 'none'}.`);
+  const bytes = readFileSync(join(temporary, 'dist', 'assets', names[0]));
+  return { name: names[0], sha256: digest(bytes) };
 }
 
 function runTests() {
@@ -103,11 +111,12 @@ function runTests() {
 const restoreAll = () => { for (const [file, text] of Object.entries(originals)) writeFileSync(join(temporary, file), text); };
 
 try {
-  for (const dir of ['src', 'e2e', 'styles', 'public']) if (existsSync(join(root, dir))) cpSync(join(root, dir), join(temporary, dir), { recursive: true });
+  for (const dir of ['src', 'e2e', 'styles', 'public', 'python']) if (existsSync(join(root, dir))) cpSync(join(root, dir), join(temporary, dir), { recursive: true });
   for (const file of ['package.json', 'tsconfig.json', 'vite.config.ts', 'playwright.config.ts', 'index.html']) cpSync(join(root, file), join(temporary, file));
   symlinkSync(join(root, 'node_modules'), join(temporary, 'node_modules'), 'dir');
   requireBuild('Baseline');
   evidence.baselineBuildPassed = true;
+  evidence.baselineBundle = builtEntry();
   const baseline = runTests();
   if (baseline.code !== 0 || baseline.report.numPassedTests < 1) throw new Error('Baseline tests must pass before checking mutations.');
   evidence.baselinePassed = baseline.report.numPassedTests;
@@ -120,6 +129,8 @@ try {
       writeFileSync(join(temporary, file), current.replace(before, after));
     }
     requireBuild(`Mutation ${name}`);
+    const mutatedBundle = builtEntry();
+    if (mutatedBundle.sha256 === evidence.baselineBundle.sha256) throw new Error(`Mutation ${name} did not change the production bundle.`);
     const result = runTests();
     if (result.code === 0) throw new Error(`SURVIVED: ${name}`);
     const owner = result.failedAssertions.find((test) => test.name.endsWith(owners[name].split(' > ').pop()));
@@ -133,6 +144,7 @@ try {
       otherFailures: result.failedAssertions.filter((t) => t !== owner).map((t) => t.name),
       typecheckPassed: true,
       buildPassed: true,
+      bundle: mutatedBundle,
       mutatedSha256: Object.fromEntries(edits.map(([file]) => [file, digest(readFileSync(join(temporary, file), 'utf8'))])),
       killed: true,
     });
@@ -140,9 +152,11 @@ try {
   }
   restoreAll();
   requireBuild('Restoration');
+  evidence.restoredBundle = builtEntry();
   const restored = runTests();
   evidence.restoredPassed = restored.report.numPassedTests;
   evidence.restored = restored.code === 0 && evidence.restoredPassed === evidence.baselinePassed
+    && evidence.restoredBundle.sha256 === evidence.baselineBundle.sha256
     && Object.entries(originals).every(([file, text]) => digest(readFileSync(join(temporary, file), 'utf8')) === digest(text)
       && digest(readFileSync(join(root, file), 'utf8')) === digest(text));
   if (!evidence.restored) throw new Error('The restored tests or original source integrity check failed.');
