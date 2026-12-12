@@ -55,15 +55,18 @@ export function ghashPolynomial(H: Uint8Array, blocks: Uint8Array[]): Uint8Array
 }
 
 /**
- * Full GCM tag for empty AAD: T = GHASH_H(C ‖ L) XOR S, where S = E_K(J0).
- * `ctBytes` is the ciphertext, `S` the tag mask, `H` the hash subkey.
+ * Full GCM tag: T = GHASH_H(A ‖ C ‖ L) XOR S, where S = E_K(J0) (SP 800-38D §7.1).
+ * `ctBytes` is the ciphertext, `aad` the associated data (default empty), `S`
+ * the tag mask, `H` the hash subkey. An empty A or C contributes no blocks:
+ * padding an empty ciphertext to one zero block would multiply every AAD term
+ * by an extra H and give a wrong tag whenever the AAD is nonempty.
  */
 export function gcmTag(H: Uint8Array, S: Uint8Array, ctBytes: Uint8Array, aad = new Uint8Array(0)): Uint8Array {
-  const blocks = [...toBlocks2(aad), ...toBlocks(ctBytes), lengthBlock(aad.length, ctBytes.length)]
+  const blocks = [...toBlocks2(aad), ...toBlocks2(ctBytes), lengthBlock(aad.length, ctBytes.length)]
   return xor(ghashBlocks(H, blocks), S)
 }
 
-/** Like toBlocks but returns [] for empty input (AAD may legitimately be empty). */
+/** Like toBlocks but returns [] for empty input (AAD or ciphertext may legitimately be empty). */
 function toBlocks2(data: Uint8Array): Uint8Array[] {
   if (data.length === 0) return []
   return toBlocks(data)

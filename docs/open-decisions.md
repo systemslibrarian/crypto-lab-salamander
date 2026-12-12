@@ -1,7 +1,7 @@
 # Open decisions — Salamander
 
-The accuracy pass is blocked on one decision for the owner. It is recorded
-here, not resolved. Source of the blocker: `tools/challenge-manifest.json` in
+**Status: resolved 2026-12-11 (option A).** The owner approved the
+recommendation. This file keeps the record of the decision. Source of the blocker: `tools/challenge-manifest.json` in
 the crypto-lab hub repo (`accuracy.blocker` for `salamander`).
 
 ## 1. `gcmTag` is wrong for empty ciphertext with nonempty AAD
@@ -49,6 +49,8 @@ C. **Leave it and document the restriction.** Rename or comment it as
 "nonempty ciphertext only".
 *For students:* none, but the trap stays in the code.
 
-**Recommendation.** A. It is a one-line repair with a test that proves it, and
+**Resolution.** Option A was implemented: `gcmTag` now uses the non-padding split for the ciphertext as well as the AAD, and its comment describes the full A ‖ C ‖ L input. `src/crypto/ghash.test.ts` adds McGrew–Viega Test Case 4 (with AAD) and a GMAC case (empty plaintext, 16-byte AAD), each checked against the fixed tag and WebCrypto. Reverting the fix makes the GMAC case fail. No displayed attack or vector changed.
+
+**Recommendation (as recorded).** A. It is a one-line repair with a test that proves it, and
 the function stays available for the visible-polynomial explanations its
 comment describes. B is equally safe if no future use is planned.
