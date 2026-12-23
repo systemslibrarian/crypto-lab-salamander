@@ -1,0 +1,107 @@
+[
+  {
+    "label": "Two-key salamander forgery, Two visual views, Shared-ciphertext constraint, Abuse-reporting failure, Challenge",
+    "citation": "Yevgeniy Dodis, Paul Grubbs, Thomas Ristenpart and Joanne Woodage, “Fast Message Franking: From Invisible Salamanders to Encryptment,” Advances in Cryptology – CRYPTO 2018, 2018, pp. 155–186.",
+    "doi": "10.1007/978-3-319-96884-1_6",
+    "catalogId": "EP2019-0016",
+    "checkedUtc": "2026-12-11",
+    "note": "Two-key salamander forgery: The Collide-GCM subsection and Figure 2 give the two-known-key GCM collision method that motivates the lab’s one-ciphertext, two-plaintext construction. Two visual views: The search and file-format subsection explains how self-describing files can carry two views; the lab’s separately declared image regions are a conceptual reconstruction, not the paper’s attachment bytes. Shared-ciphertext constraint: The Collide-GCM subsection makes the two plaintexts share the relation fixed by the common ciphertext and the two CTR keystreams; arbitrary independent payloads are not promised. Abuse-reporting failure: The introduction and Section 3 separate ordinary tag validity from the sender-binding property needed by message-franking abuse reports. Challenge: The Collide-GCM subsection supplies the known-key construction used by the first exercise; its protocol consequences stay separate from ordinary AEAD forgery."
+  },
+  {
+    "label": "Message franking and committing AEAD",
+    "citation": "Paul Grubbs, Jiahui Lu and Thomas Ristenpart, “Message Franking via Committing Authenticated Encryption,” Advances in Cryptology – CRYPTO 2017, 2017, pp. 66–97.",
+    "doi": "10.1007/978-3-319-63697-9_3",
+    "catalogId": "CL280",
+    "checkedUtc": "2026-12-23",
+    "note": "Treats message franking, the abuse reporting of Facebook’s end-to-end encrypted messaging, through committing authenticated encryption: the setting of the blind-moderator exhibit, which the Fast Message Franking paper above returns to."
+  },
+  {
+    "label": "Commitment repairs, Challenge",
+    "citation": "Mihir Bellare and Viet Tung Hoang, “Efficient Schemes for Committing Authenticated Encryption,” Advances in Cryptology – EUROCRYPT 2022, 2022, pp. 845–875.",
+    "doi": "10.1007/978-3-031-07085-3_29",
+    "catalogId": "CL2697",
+    "checkedUtc": "2026-12-11",
+    "note": "Commitment repairs: Figure 8 and its commitment theorem define CAU-C1 and the Davies–Meyer argument; Section 3 gives the hash-then-encrypt route to fuller context commitment. Challenge: Section 3 defines the commitment games used by the checker, while Figure 8 and its commitment theorem support the CAU-C1 exercises and their assumptions."
+  },
+  {
+    "label": "Commitment repairs, Affected constructions and partitioning oracles",
+    "citation": "Ange Albertini, Thai Duong, Shay Gueron, Stefan Kölbl, Atul Luykx and Sophie Schmieg, “How to Abuse and Fix Authenticated Encryption Without Key Commitment,” 31st USENIX Security Symposium, 2022, pp. 3291–3308.",
+    "doi": null,
+    "officialSource": "https://www.usenix.org/conference/usenixsecurity22/presentation/albertini",
+    "linkLabel": "Official source (no DOI)",
+    "noDoiReason": "USENIX Security papers are published open access on usenix.org and carry no DOI.",
+    "catalogId": "CL518",
+    "checkedUtc": "2026-12-11",
+    "note": "Commitment repairs: Section 5 analyzes padding and explicit key-binding repairs under stated assumptions; a finite failed control is not promoted to a proof. Affected constructions and partitioning oracles: Sections 3–5 show that commitment failures and fixes are construction-specific, including algebra that differs between GCM, Poly1305-based schemes and GCM-SIV."
+  },
+  {
+    "label": "Commitment attacks beyond GCM",
+    "citation": "Sanketh Menda, Julia Len, Paul Grubbs and Thomas Ristenpart, “Context Discovery and Commitment Attacks: How to Break CCM, EAX, SIV, and More,” Advances in Cryptology – EUROCRYPT 2023, 2023, pp. 379–407.",
+    "doi": "10.1007/978-3-031-30634-1_13",
+    "catalogId": "EP2023-0526",
+    "checkedUtc": "2026-12-23",
+    "note": "Breaks commitment for CCM, EAX and SIV, three schemes the affected-AEADs exhibit does not list, and adds the context-discovery attacks of its title: more evidence for that exhibit’s rule that commitment is stated construction by construction."
+  },
+  {
+    "label": "GCM assurance and scope, GCM equation and vectors",
+    "citation": "M J Dworkin, “Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC,” NIST Special Publication 800-38D, 2007.",
+    "doi": "10.6028/nist.sp.800-38d",
+    "catalogId": "CL11469",
+    "checkedUtc": "2026-12-11",
+    "note": "GCM assurance and scope: Sections 5 and 7 define authenticated decryption as plaintext or FAIL for the supplied key, nonce, associated data, ciphertext and tag; they do not assert sender identity or a unique key. GCM equation and vectors: Sections 6 and 7 define GHASH, its padding, the length block and the full GCM tag computation summarized by the displayed equation."
+  },
+  {
+    "label": "GCM equation and vectors",
+    "citation": "David A. McGrew and John Viega, “The Galois/Counter Mode of Operation (GCM),” submission to NIST, original work 2004, revised specification posted 2005.",
+    "doi": null,
+    "officialSource": "https://csrc.nist.gov/projects/block-cipher-techniques/bcm/modes-development",
+    "linkLabel": "Official source (no DOI)",
+    "noDoiReason": "A design submission posted on the NIST mode-development page; it has no DOI.",
+    "catalogId": "CL18649",
+    "checkedUtc": "2026-12-11",
+    "note": "Appendix B supplies the numbered known-answer vectors used by the lab’s independent fixture tests."
+  },
+  {
+    "label": "Affected constructions and partitioning oracles, What this lab does not show",
+    "citation": "S. Gueron, A. Langley and Y. Lindell, “AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption,” RFC 8452, 2019.",
+    "doi": "10.17487/rfc8452",
+    "catalogId": "CL18990",
+    "checkedUtc": "2026-12-11",
+    "note": "Affected constructions and partitioning oracles: Section 9 states the nonce-repetition policy and equality leakage of GCM-SIV; misuse resistance does not by itself imply key commitment. What this lab does not show: Section 9 treats nonce repetition under one key, which is a different question from the two-key commitment game demonstrated here."
+  },
+  {
+    "label": "Commitment, leakage and fault scope",
+    "citation": "Chandranan Dhar, Jordan Ethan, Ravindra Jejurikar, Mustafa Khairallah, Eik List and Sougata Mandal, “Context-Committing Security of Leveled Leakage-Resilient AEAD,” IACR Transactions on Symmetric Cryptology 2024(2), 2024, pp. 348–370.",
+    "doi": "10.46586/tosc.v2024.i2.348-370",
+    "catalogId": "CL1268",
+    "checkedUtc": "2026-12-11",
+    "note": "The introduction states the component and key-relationship assumptions behind its leakage-resilient context-commitment constructions."
+  },
+  {
+    "label": "Commitment, leakage and fault scope",
+    "citation": "Sayandeep Saha, Mustafa Khairallah and Thomas Peyrin, “Exploring Integrity of AEADs with Faults: Definitions and Constructions,” IACR Transactions on Symmetric Cryptology 2022(4), 2022, pp. 291–324.",
+    "doi": "10.46586/tosc.v2022.i4.291-324",
+    "catalogId": "CL1271",
+    "checkedUtc": "2026-12-11",
+    "note": "Sections 5–7 keep the fault type, injection location, timing and idealized-hash assumptions attached to each integrity result."
+  },
+  {
+    "label": "Commitment, leakage and fault scope",
+    "citation": "Thomas Peters, Sayandeep Saha, Yaobin Shen and François-Xavier Standaert, “On Constructing AEs with Leakage and Faults,” IACR Transactions on Symmetric Cryptology 2025(4), 2025, pp. 199–230.",
+    "doi": "10.46586/tosc.v2025.i4.199-230",
+    "catalogId": "CL1091",
+    "checkedUtc": "2026-12-11",
+    "note": "The introduction distinguishes stuck-at, differential and combined leakage-and-fault models and their separate query restrictions."
+  },
+  {
+    "label": "Affected constructions and partitioning oracles",
+    "citation": "Julia Len, Paul Grubbs and Thomas Ristenpart, “Partitioning Oracle Attacks,” 30th USENIX Security Symposium, 2021, pp. 195–212.",
+    "doi": null,
+    "officialSource": "https://www.usenix.org/conference/usenixsecurity21/presentation/len",
+    "linkLabel": "Official source (no DOI)",
+    "noDoiReason": "USENIX Security papers are published open access on usenix.org and carry no DOI.",
+    "catalogId": "EP2020-1491",
+    "checkedUtc": "2026-12-11",
+    "note": "The introduction and attack sections require both a manageable candidate-key set and a useful acceptance signal; this does not amount to brute-forcing arbitrary AES keys."
+  }
+]

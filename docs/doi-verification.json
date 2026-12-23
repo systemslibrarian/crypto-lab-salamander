@@ -1,0 +1,160 @@
+{
+  "checkedUtc": "2026-12-23",
+  "scope": "Bibliographic checks for every DOI in src/reading.json: the DOI resolves in OpenAlex, and its title, year and first author match the Master Catalog row (a row that holds an ePrint version gives the ePrint year). The two papers added on 2026-12-23 (Grubbs, Lu and Ristenpart 2017; Menda, Len, Grubbs and Ristenpart 2023) have no OpenAlex abstract, so their notes keep to the titles and the OpenAlex keywords. Albertini et al. 2022, Len, Grubbs and Ristenpart 2021 and the McGrew and Viega GCM submission have no DOI and are listed by their official sources. No change to cryptographic code, attack exercises or research claims.",
+  "records": [
+    {
+      "doi": "10.1007/978-3-319-96884-1_6",
+      "title": "Fast Message Franking: From Invisible Salamanders to Encryptment",
+      "authors": [
+        "Yevgeniy Dodis",
+        "Paul Grubbs",
+        "Thomas Ristenpart",
+        "Joanne Woodage"
+      ],
+      "year": 2018,
+      "venue": "Lecture notes in computer science",
+      "pages": "155-186",
+      "catalogId": "EP2019-0016",
+      "citation": "Yevgeniy Dodis, Paul Grubbs, Thomas Ristenpart and Joanne Woodage, “Fast Message Franking: From Invisible Salamanders to Encryptment,” Advances in Cryptology – CRYPTO 2018, 2018, pp. 155–186.",
+      "checkedUtc": "2026-12-23",
+      "previousCheck": "Crossref, 2026-12-11 (recorded in the old src/reading.ts)",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/978-3-319-96884-1_6"
+    },
+    {
+      "doi": "10.1007/978-3-319-63697-9_3",
+      "title": "Message Franking via Committing Authenticated Encryption",
+      "authors": [
+        "Paul Grubbs",
+        "Jiahui Lu",
+        "Thomas Ristenpart"
+      ],
+      "year": 2017,
+      "venue": "Lecture notes in computer science",
+      "pages": "66-97",
+      "catalogId": "CL280",
+      "catalogNote": "Catalog row CL280 holds the IACR ePrint version (2017/664) with no DOI; the DOI is the CRYPTO 2017 proceedings version, whose OpenAlex record lists that ePrint PDF among its locations. Title, year 2017 and first author Paul Grubbs match the row.",
+      "abstractNote": "OpenAlex has no abstract for this paper; its OpenAlex keywords include \"authenticated encryption with associated data\", \"cryptographic commitments\", \"end-to-end encryption\" and \"Facebook\". The note keeps to the title, those keywords and the lab’s own blind-moderator exhibit.",
+      "citation": "Paul Grubbs, Jiahui Lu and Thomas Ristenpart, “Message Franking via Committing Authenticated Encryption,” Advances in Cryptology – CRYPTO 2017, 2017, pp. 66–97.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/978-3-319-63697-9_3"
+    },
+    {
+      "doi": "10.1007/978-3-031-07085-3_29",
+      "title": "Efficient Schemes for Committing Authenticated Encryption",
+      "authors": [
+        "Mihir Bellare",
+        "Viet Tung Hoang"
+      ],
+      "year": 2022,
+      "venue": "Lecture notes in computer science",
+      "pages": "845-875",
+      "catalogId": "CL2697",
+      "citation": "Mihir Bellare and Viet Tung Hoang, “Efficient Schemes for Committing Authenticated Encryption,” Advances in Cryptology – EUROCRYPT 2022, 2022, pp. 845–875.",
+      "checkedUtc": "2026-12-23",
+      "previousCheck": "Crossref, 2026-12-11 (recorded in the old src/reading.ts)",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/978-3-031-07085-3_29"
+    },
+    {
+      "doi": "10.1007/978-3-031-30634-1_13",
+      "title": "Context Discovery and Commitment Attacks: How to Break CCM, EAX, SIV, and More",
+      "authors": [
+        "Sanketh Menda",
+        "Julia Len",
+        "Paul Grubbs",
+        "Thomas Ristenpart"
+      ],
+      "year": 2023,
+      "venue": "Lecture notes in computer science",
+      "pages": "379-407",
+      "catalogId": "EP2023-0526",
+      "catalogNote": "Catalog row EP2023-0526 holds the IACR ePrint version (2023/526) with no DOI; the DOI is the EUROCRYPT 2023 proceedings version. Title, year 2023 and first author Sanketh Menda match the row.",
+      "abstractNote": "OpenAlex has no abstract for this paper; its OpenAlex keywords include \"authenticated encryption with associated data\", \"CCM\" and \"nonce reuse\". The note keeps to the title (commitment attacks on CCM, EAX and SIV, and context-discovery attacks) and the lab’s own affected-AEADs exhibit.",
+      "citation": "Sanketh Menda, Julia Len, Paul Grubbs and Thomas Ristenpart, “Context Discovery and Commitment Attacks: How to Break CCM, EAX, SIV, and More,” Advances in Cryptology – EUROCRYPT 2023, 2023, pp. 379–407.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/978-3-031-30634-1_13"
+    },
+    {
+      "doi": "10.6028/nist.sp.800-38d",
+      "title": "Recommendation for block cipher modes of operation : GaloisCounter Mode (GCM) and GMAC",
+      "authors": [
+        "Morris J. Dworkin"
+      ],
+      "year": 2007,
+      "catalogId": "CL11469",
+      "citation": "M J Dworkin, “Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC,” NIST Special Publication 800-38D, 2007.",
+      "checkedUtc": "2026-12-23",
+      "previousCheck": "Crossref, 2026-12-11 (recorded in the old src/reading.ts)",
+      "metadataSource": "https://api.openalex.org/works/doi:10.6028/nist.sp.800-38d"
+    },
+    {
+      "doi": "10.17487/rfc8452",
+      "title": "AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption",
+      "authors": [
+        "Shay Gueron",
+        "Adam Langley",
+        "Yehuda Lindell"
+      ],
+      "year": 2019,
+      "catalogId": "CL18990",
+      "citation": "S. Gueron, A. Langley and Y. Lindell, “AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption,” RFC 8452, 2019.",
+      "checkedUtc": "2026-12-23",
+      "previousCheck": "Crossref, 2026-12-11 (recorded in the old src/reading.ts)",
+      "metadataSource": "https://api.openalex.org/works/doi:10.17487/rfc8452"
+    },
+    {
+      "doi": "10.46586/tosc.v2024.i2.348-370",
+      "title": "Context-Committing Security of Leveled Leakage-Resilient AEAD",
+      "authors": [
+        "Chandranan Dhar",
+        "Jordan Ethan",
+        "Ravindra Jejurikar",
+        "Mustafa Khairallah",
+        "Eik List",
+        "Sougata Mandal"
+      ],
+      "year": 2024,
+      "venue": "IACR Transactions on Symmetric Cryptology",
+      "pages": "348-370",
+      "catalogId": "CL1268",
+      "citation": "Chandranan Dhar, Jordan Ethan, Ravindra Jejurikar, Mustafa Khairallah, Eik List and Sougata Mandal, “Context-Committing Security of Leveled Leakage-Resilient AEAD,” IACR Transactions on Symmetric Cryptology 2024(2), 2024, pp. 348–370.",
+      "checkedUtc": "2026-12-23",
+      "previousCheck": "Crossref, 2026-12-11 (recorded in the old src/reading.ts)",
+      "metadataSource": "https://api.openalex.org/works/doi:10.46586/tosc.v2024.i2.348-370"
+    },
+    {
+      "doi": "10.46586/tosc.v2022.i4.291-324",
+      "title": "Exploring Integrity of AEADs with Faults: Definitions and Constructions",
+      "authors": [
+        "Sayandeep Saha",
+        "Mustafa Khairallah",
+        "Thomas Peyrin"
+      ],
+      "year": 2022,
+      "venue": "IACR Transactions on Symmetric Cryptology",
+      "pages": "291-324",
+      "catalogId": "CL1271",
+      "citation": "Sayandeep Saha, Mustafa Khairallah and Thomas Peyrin, “Exploring Integrity of AEADs with Faults: Definitions and Constructions,” IACR Transactions on Symmetric Cryptology 2022(4), 2022, pp. 291–324.",
+      "checkedUtc": "2026-12-23",
+      "previousCheck": "Crossref, 2026-12-11 (recorded in the old src/reading.ts)",
+      "metadataSource": "https://api.openalex.org/works/doi:10.46586/tosc.v2022.i4.291-324"
+    },
+    {
+      "doi": "10.46586/tosc.v2025.i4.199-230",
+      "title": "On Constructing AEs with Leakage and Faults",
+      "authors": [
+        "Thomas Peters",
+        "Sayandeep Saha",
+        "Yaobin Shen",
+        "François‐Xavier Standaert"
+      ],
+      "year": 2025,
+      "venue": "IACR Transactions on Symmetric Cryptology",
+      "pages": "199-230",
+      "catalogId": "CL1091",
+      "citation": "Thomas Peters, Sayandeep Saha, Yaobin Shen and François-Xavier Standaert, “On Constructing AEs with Leakage and Faults,” IACR Transactions on Symmetric Cryptology 2025(4), 2025, pp. 199–230.",
+      "checkedUtc": "2026-12-23",
+      "previousCheck": "Crossref, 2026-12-11 (recorded in the old src/reading.ts)",
+      "metadataSource": "https://api.openalex.org/works/doi:10.46586/tosc.v2025.i4.199-230"
+    }
+  ]
+}

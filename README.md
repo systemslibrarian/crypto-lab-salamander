@@ -68,12 +68,6 @@ npm run build      # type-check + production build
 npm run test:a11y  # WCAG 2.1 AA gate (dark, desktop/380px) against the built site
 ```
 
-## Related Demos
-
-- [nonce-collision](https://github.com/systemslibrarian/crypto-lab-nonce-collision) — nonce *reuse* under one key (the failure this lab is **not** about). Shares the GF(2¹²⁸) field arithmetic.
-- [nonce-guard](https://github.com/systemslibrarian/crypto-lab-nonce-guard) — AES-GCM-SIV and nonce-misuse resistance.
-- [commit-gate](https://github.com/systemslibrarian/crypto-lab-commit-gate) — Pedersen / hash commitments (committing to a *value*, a different mechanism from committing an AEAD to its *key*).
-
 ## Build & Verify
 
 Real crypto only: AES-GCM, AES-CTR (for raw block / keystream access), HMAC-SHA-256, and SHA-256 all come from WebCrypto. GF(2¹²⁸), GHASH, and the tag are hand-rolled so the polynomial is inspectable, then checked against the spec.
@@ -90,18 +84,38 @@ npm run build
 npm run test:a11y
 ```
 
-## Primary Sources
+## Further Reading
 
-- **Two-key ciphertext, visual views and abuse reporting:** Yevgeniy Dodis, Paul Grubbs, Thomas Ristenpart and Joanne Woodage, “Fast Message Franking: From Invisible Salamanders to Encryptment,” *Advances in Cryptology – CRYPTO 2018*, 2018, pp. 155–186. [doi:10.1007/978-3-319-96884-1_6](https://doi.org/10.1007/978-3-319-96884-1_6).
-- **Challenge and commitment repairs:** Mihir Bellare and Viet Tung Hoang, “Efficient Schemes for Committing Authenticated Encryption,” *Advances in Cryptology – EUROCRYPT 2022*, 2022, pp. 845–875. [doi:10.1007/978-3-031-07085-3_29](https://doi.org/10.1007/978-3-031-07085-3_29).
-- **Affected constructions and fixes:** Ange Albertini, Thai Duong, Shay Gueron, Stefan Kölbl, Atul Luykx and Sophie Schmieg, “How to Abuse and Fix Authenticated Encryption Without Key Commitment,” *31st USENIX Security Symposium*, 2022, pp. 3291–3308. [USENIX publication (no DOI)](https://www.usenix.org/conference/usenixsecurity22/presentation/albertini).
-- **GCM assurance and tag equation:** M J Dworkin, “Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC,” *NIST Special Publication 800-38D*, 2007. [doi:10.6028/nist.sp.800-38d](https://doi.org/10.6028/nist.sp.800-38d).
-- **Known-answer vectors:** David A. McGrew and John Viega, “The Galois/Counter Mode of Operation (GCM),” submission to NIST, original work 2004, revised specification posted 2005. [NIST mode-development page (no DOI)](https://csrc.nist.gov/projects/block-cipher-techniques/bcm/modes-development).
-- **Nonce-misuse scope:** S. Gueron, A. Langley and Y. Lindell, “AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption,” *RFC 8452*, 2019. [doi:10.17487/rfc8452](https://doi.org/10.17487/rfc8452).
-- **Commitment, leakage and fault scope:** Chandranan Dhar, Jordan Ethan, Ravindra Jejurikar, Mustafa Khairallah, Eik List and Sougata Mandal, “Context-Committing Security of Leveled Leakage-Resilient AEAD,” *IACR Transactions on Symmetric Cryptology* 2024(2), 2024, pp. 348–370. [doi:10.46586/tosc.v2024.i2.348-370](https://doi.org/10.46586/tosc.v2024.i2.348-370).
-- **Fault-integrity scope:** Sayandeep Saha, Mustafa Khairallah and Thomas Peyrin, “Exploring Integrity of AEADs with Faults: Definitions and Constructions,” *IACR Transactions on Symmetric Cryptology* 2022(4), 2022, pp. 291–324. [doi:10.46586/tosc.v2022.i4.291-324](https://doi.org/10.46586/tosc.v2022.i4.291-324).
-- **Combined leakage-and-fault scope:** Thomas Peters, Sayandeep Saha, Yaobin Shen and François-Xavier Standaert, “On Constructing AEs with Leakage and Faults,” *IACR Transactions on Symmetric Cryptology* 2025(4), 2025, pp. 199–230. [doi:10.46586/tosc.v2025.i4.199-230](https://doi.org/10.46586/tosc.v2025.i4.199-230).
-- **Partitioning-oracle requirements:** Julia Len, Paul Grubbs and Thomas Ristenpart, “Partitioning Oracle Attacks,” *30th USENIX Security Symposium*, 2021, pp. 195–212. [USENIX publication (no DOI)](https://www.usenix.org/conference/usenixsecurity21/presentation/len).
+<!-- BEGIN GENERATED FURTHER READING -->
+
+The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.
+
+- **Two-key salamander forgery, Two visual views, Shared-ciphertext constraint, Abuse-reporting failure, Challenge.** Yevgeniy Dodis, Paul Grubbs, Thomas Ristenpart and Joanne Woodage, “Fast Message Franking: From Invisible Salamanders to Encryptment,” Advances in Cryptology – CRYPTO 2018, 2018, pp. 155–186. [doi:10.1007/978-3-319-96884-1_6](https://doi.org/10.1007/978-3-319-96884-1_6). Two-key salamander forgery: The Collide-GCM subsection and Figure 2 give the two-known-key GCM collision method that motivates the lab’s one-ciphertext, two-plaintext construction. Two visual views: The search and file-format subsection explains how self-describing files can carry two views; the lab’s separately declared image regions are a conceptual reconstruction, not the paper’s attachment bytes. Shared-ciphertext constraint: The Collide-GCM subsection makes the two plaintexts share the relation fixed by the common ciphertext and the two CTR keystreams; arbitrary independent payloads are not promised. Abuse-reporting failure: The introduction and Section 3 separate ordinary tag validity from the sender-binding property needed by message-franking abuse reports. Challenge: The Collide-GCM subsection supplies the known-key construction used by the first exercise; its protocol consequences stay separate from ordinary AEAD forgery.
+- **Message franking and committing AEAD.** Paul Grubbs, Jiahui Lu and Thomas Ristenpart, “Message Franking via Committing Authenticated Encryption,” Advances in Cryptology – CRYPTO 2017, 2017, pp. 66–97. [doi:10.1007/978-3-319-63697-9_3](https://doi.org/10.1007/978-3-319-63697-9_3). Treats message franking, the abuse reporting of Facebook’s end-to-end encrypted messaging, through committing authenticated encryption: the setting of the blind-moderator exhibit, which the Fast Message Franking paper above returns to.
+- **Commitment repairs, Challenge.** Mihir Bellare and Viet Tung Hoang, “Efficient Schemes for Committing Authenticated Encryption,” Advances in Cryptology – EUROCRYPT 2022, 2022, pp. 845–875. [doi:10.1007/978-3-031-07085-3_29](https://doi.org/10.1007/978-3-031-07085-3_29). Commitment repairs: Figure 8 and its commitment theorem define CAU-C1 and the Davies–Meyer argument; Section 3 gives the hash-then-encrypt route to fuller context commitment. Challenge: Section 3 defines the commitment games used by the checker, while Figure 8 and its commitment theorem support the CAU-C1 exercises and their assumptions.
+- **Commitment repairs, Affected constructions and partitioning oracles.** Ange Albertini, Thai Duong, Shay Gueron, Stefan Kölbl, Atul Luykx and Sophie Schmieg, “How to Abuse and Fix Authenticated Encryption Without Key Commitment,” 31st USENIX Security Symposium, 2022, pp. 3291–3308. [Official source (no DOI)](https://www.usenix.org/conference/usenixsecurity22/presentation/albertini). Commitment repairs: Section 5 analyzes padding and explicit key-binding repairs under stated assumptions; a finite failed control is not promoted to a proof. Affected constructions and partitioning oracles: Sections 3–5 show that commitment failures and fixes are construction-specific, including algebra that differs between GCM, Poly1305-based schemes and GCM-SIV.
+- **Commitment attacks beyond GCM.** Sanketh Menda, Julia Len, Paul Grubbs and Thomas Ristenpart, “Context Discovery and Commitment Attacks: How to Break CCM, EAX, SIV, and More,” Advances in Cryptology – EUROCRYPT 2023, 2023, pp. 379–407. [doi:10.1007/978-3-031-30634-1_13](https://doi.org/10.1007/978-3-031-30634-1_13). Breaks commitment for CCM, EAX and SIV, three schemes the affected-AEADs exhibit does not list, and adds the context-discovery attacks of its title: more evidence for that exhibit’s rule that commitment is stated construction by construction.
+- **GCM assurance and scope, GCM equation and vectors.** M J Dworkin, “Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC,” NIST Special Publication 800-38D, 2007. [doi:10.6028/nist.sp.800-38d](https://doi.org/10.6028/nist.sp.800-38d). GCM assurance and scope: Sections 5 and 7 define authenticated decryption as plaintext or FAIL for the supplied key, nonce, associated data, ciphertext and tag; they do not assert sender identity or a unique key. GCM equation and vectors: Sections 6 and 7 define GHASH, its padding, the length block and the full GCM tag computation summarized by the displayed equation.
+- **GCM equation and vectors.** David A. McGrew and John Viega, “The Galois/Counter Mode of Operation (GCM),” submission to NIST, original work 2004, revised specification posted 2005. [Official source (no DOI)](https://csrc.nist.gov/projects/block-cipher-techniques/bcm/modes-development). Appendix B supplies the numbered known-answer vectors used by the lab’s independent fixture tests.
+- **Affected constructions and partitioning oracles, What this lab does not show.** S. Gueron, A. Langley and Y. Lindell, “AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption,” RFC 8452, 2019. [doi:10.17487/rfc8452](https://doi.org/10.17487/rfc8452). Affected constructions and partitioning oracles: Section 9 states the nonce-repetition policy and equality leakage of GCM-SIV; misuse resistance does not by itself imply key commitment. What this lab does not show: Section 9 treats nonce repetition under one key, which is a different question from the two-key commitment game demonstrated here.
+- **Commitment, leakage and fault scope.** Chandranan Dhar, Jordan Ethan, Ravindra Jejurikar, Mustafa Khairallah, Eik List and Sougata Mandal, “Context-Committing Security of Leveled Leakage-Resilient AEAD,” IACR Transactions on Symmetric Cryptology 2024(2), 2024, pp. 348–370. [doi:10.46586/tosc.v2024.i2.348-370](https://doi.org/10.46586/tosc.v2024.i2.348-370). The introduction states the component and key-relationship assumptions behind its leakage-resilient context-commitment constructions.
+- **Commitment, leakage and fault scope.** Sayandeep Saha, Mustafa Khairallah and Thomas Peyrin, “Exploring Integrity of AEADs with Faults: Definitions and Constructions,” IACR Transactions on Symmetric Cryptology 2022(4), 2022, pp. 291–324. [doi:10.46586/tosc.v2022.i4.291-324](https://doi.org/10.46586/tosc.v2022.i4.291-324). Sections 5–7 keep the fault type, injection location, timing and idealized-hash assumptions attached to each integrity result.
+- **Commitment, leakage and fault scope.** Thomas Peters, Sayandeep Saha, Yaobin Shen and François-Xavier Standaert, “On Constructing AEs with Leakage and Faults,” IACR Transactions on Symmetric Cryptology 2025(4), 2025, pp. 199–230. [doi:10.46586/tosc.v2025.i4.199-230](https://doi.org/10.46586/tosc.v2025.i4.199-230). The introduction distinguishes stuck-at, differential and combined leakage-and-fault models and their separate query restrictions.
+- **Affected constructions and partitioning oracles.** Julia Len, Paul Grubbs and Thomas Ristenpart, “Partitioning Oracle Attacks,” 30th USENIX Security Symposium, 2021, pp. 195–212. [Official source (no DOI)](https://www.usenix.org/conference/usenixsecurity21/presentation/len). The introduction and attack sections require both a manageable candidate-key set and a useful acceptance signal; this does not amount to brute-forcing arbitrary AES keys.
+
+<!-- END GENERATED FURTHER READING -->
+
+## Related Demos
+
+<!-- BEGIN GENERATED RELATED DEMOS -->
+
+- [AEGIS Gate](https://systemslibrarian.github.io/crypto-lab-aegis-gate/)
+- [Nonce Guard](https://systemslibrarian.github.io/crypto-lab-nonce-guard/)
+- [Nonce Collision](https://systemslibrarian.github.io/crypto-lab-nonce-collision/)
+- [Ascon](https://systemslibrarian.github.io/crypto-lab-ascon/)
+- [Commit Gate](https://systemslibrarian.github.io/crypto-lab-commit-gate/)
+
+<!-- END GENERATED RELATED DEMOS -->
 
 ## What's Real vs. Simulated
 

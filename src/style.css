@@ -867,7 +867,7 @@ body {
 }
 .reading-note a { color: var(--accent-text); }
 
-.lecture-reading {
+#further-reading {
   max-width: var(--maxw);
   margin: 2rem auto 0;
   padding: 1.5rem clamp(1rem, 4vw, 2rem);
@@ -875,9 +875,8 @@ body {
   border-radius: 12px;
   background: var(--panel);
 }
-.lecture-reading h2 { margin: 0 0 .6rem; }
-.lecture-reading > p { color: var(--text-dim); }
-.reading-list { padding-left: 1.35rem; line-height: 1.65; }
-.reading-list li { margin-block: .8rem; }
-.reading-refs { color: var(--text); font-weight: 700; }
-.reading-why { margin: .3rem 0 0; color: var(--text-dim); }
+#further-reading h2 { margin: 0 0 .6rem; }
+#further-reading > p { color: var(--text-dim); }
+#further-reading ul { padding-left: 1.35rem; line-height: 1.65; }
+#further-reading li { margin-block: .8rem; }
+#further-reading a { color: var(--accent-text); }

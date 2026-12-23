@@ -1,0 +1,7 @@
+[
+  { "id": "aegis-gate", "title": "AEGIS Gate" },
+  { "id": "nonce-guard", "title": "Nonce Guard" },
+  { "id": "nonce-collision", "title": "Nonce Collision" },
+  { "id": "ascon", "title": "Ascon" },
+  { "id": "commit-gate", "title": "Commit Gate" }
+]

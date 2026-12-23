@@ -9,14 +9,13 @@ import { buildFixPanel } from './ui/fix'
 import { buildAffectedPanel, buildScopeNotes } from './ui/affected'
 import { buildPropertyScope } from './ui/property-scope'
 import { mountCmtChallenge } from './student-challenge'
-import { readingNoteMarkup, readingSectionMarkup, READING_DATA } from './reading'
+import { EXHIBIT_NOTES, readingNoteMarkup } from './reading'
 
 function installChallengeShell(): void {
   const main = document.querySelector('main')
   const hero = main?.querySelector('.cl-hero')
   const panels = document.getElementById('panels')
-  const footer = document.querySelector('footer')
-  if (!main || !hero || !panels || !footer) throw new Error('The page shell is incomplete.')
+  if (!main || !hero || !panels) throw new Error('The page shell is incomplete.')
 
   const callout = document.createElement('p')
   callout.className = 'challenge-callout'
@@ -28,13 +27,6 @@ function installChallengeShell(): void {
   challenge.setAttribute('aria-label', 'Challenge')
   panels.append(challenge)
 
-  const reading = document.createElement('section')
-  reading.id = 'lecture-reading'
-  reading.className = 'lecture-reading'
-  reading.setAttribute('aria-labelledby', 'lecture-reading-title')
-  reading.innerHTML = readingSectionMarkup()
-  footer.before(reading)
-
   const redirectLegacyChallengeHash = (): void => {
     if (location.hash !== '#attack-challenge' && location.hash !== '#student-adversary') return
     history.replaceState(null, '', '#challenge')
@@ -45,14 +37,14 @@ function installChallengeShell(): void {
 }
 
 function installReadingNotes(): void {
-  for (const id of Object.keys(READING_DATA.exhibits)) {
+  for (const id of Object.keys(EXHIBIT_NOTES)) {
     if (id === 'challenge') continue
     const heading = document.getElementById(id)
     const host = heading?.closest('section') ?? heading?.parentElement
     if (!heading || !host) throw new Error(`Further-reading exhibit ${id} is missing.`)
     const note = document.createElement('p')
     note.className = 'reading-note'
-    note.innerHTML = readingNoteMarkup(id as keyof typeof READING_DATA.exhibits)
+    note.innerHTML = readingNoteMarkup(id as keyof typeof EXHIBIT_NOTES)
     host.append(note)
   }
 }
