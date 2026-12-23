@@ -146,6 +146,10 @@
     else dedupeBanner();
   })();
 </script>
+    <!-- The content column: <main> (hero, Challenge callout, exhibit strip, exhibits, Challenge), then
+         Further reading and Related demos (written by scripts/reading-sync.mjs, npm run reading:write),
+         then the verse. -->
+    <div class="page-column">
     <main id="app">
       <!-- Hero (standardized). Exactly one <h1> on the page. -->
       <header class="cl-hero">
@@ -165,6 +169,21 @@
           </p>
         </aside>
       </header>
+
+      <!-- The Challenge callout is inserted above this strip by src/main.ts. Each exhibit section gets
+           its id (exhibit-1 to exhibit-7) from src/main.ts, next to the panel number it already shows. -->
+      <nav class="exhibit-strip" aria-label="Exhibits">
+        <ol role="list">
+          <li><a class="exhibit-strip-item" href="#exhibit-1"><span class="exhibit-strip-num" aria-hidden="true">01</span> The two-key ciphertext</a></li>
+          <li><a class="exhibit-strip-item" href="#exhibit-2"><span class="exhibit-strip-num" aria-hidden="true">02</span> Two pictures, one ciphertext</a></li>
+          <li><a class="exhibit-strip-item" href="#exhibit-3"><span class="exhibit-strip-num" aria-hidden="true">03</span> The catch: why not two arbitrary messages?</a></li>
+          <li><a class="exhibit-strip-item" href="#exhibit-4"><span class="exhibit-strip-num" aria-hidden="true">04</span> The math, stepped</a></li>
+          <li><a class="exhibit-strip-item" href="#exhibit-5"><span class="exhibit-strip-num" aria-hidden="true">05</span> The blind moderator</a></li>
+          <li><a class="exhibit-strip-item" href="#exhibit-6"><span class="exhibit-strip-num" aria-hidden="true">06</span> The fix: commit to the key</a></li>
+          <li><a class="exhibit-strip-item" href="#exhibit-7"><span class="exhibit-strip-num" aria-hidden="true">07</span> Which AEADs are affected</a></li>
+          <li><a class="exhibit-strip-item" href="#challenge"><span class="exhibit-strip-num" aria-hidden="true">08</span> Challenge</a></li>
+        </ol>
+      </nav>
 
       <div id="panels"></div>
     </main>
@@ -208,6 +227,7 @@
     <footer class="scripture-footer">
       <p>So whether you eat or drink or whatever you do, do it all for the glory of God. — 1 Corinthians 10:31</p>
     </footer>
+    </div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

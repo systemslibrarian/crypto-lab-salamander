@@ -193,15 +193,23 @@ export async function assertSingleBanner(page: Page): Promise<void> {
  * candidate fixes — and it is EMPTY on arrival and after every re-run, which is
  * also the state where a redundant `role="list"` would start failing
  * `aria-required-children` on every load.
+ *
+ * The one explicit role a list may carry is `list` itself, on a list that has
+ * items: the generated Further reading and Related demos lists and the exhibit
+ * strip are `<ul role="list">` / `<ol role="list">`, which keeps their list
+ * semantics where `list-style: none` would drop them in Safari. Any other role,
+ * and a `role="list"` with no children, still fails.
  */
 export async function expectListSemanticsIntact(page: Page, label: string): Promise<void> {
   const broken = await page.$$eval('ul[role], ol[role]', (els) =>
-    els.map(
-      (e) =>
-        `${e.tagName.toLowerCase()}[role=${e.getAttribute('role')}] with ${e.children.length} children`,
-    ),
+    els
+      .filter((e) => e.getAttribute('role') !== 'list' || e.children.length === 0)
+      .map(
+        (e) =>
+          `${e.tagName.toLowerCase()}[role=${e.getAttribute('role')}] with ${e.children.length} children`,
+      ),
   )
-  expect(broken, `an explicit role on a list deletes its list semantics in state: ${label}`).toEqual(
+  expect(broken, `an explicit non-list role on a list, or an empty role="list", in state: ${label}`).toEqual(
     [],
   )
 }

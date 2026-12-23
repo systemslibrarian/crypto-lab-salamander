@@ -49,6 +49,39 @@ function installReadingNotes(): void {
   }
 }
 
+/** The seven numbered exhibit panels, in page order, by the id of their heading. Each panel's section
+ * takes the id exhibit-N that the exhibit strip in index.html links to (N is the number the panel
+ * already shows); the strip's last link is the Challenge. */
+const EXHIBIT_HEADINGS = ['attack-h', 'img-h', 'con-h', 'math-h', 'abuse-h', 'fix-h', 'aead-h'] as const
+
+function installExhibitStrip(): void {
+  EXHIBIT_HEADINGS.forEach((headingId, index) => {
+    const section = document.getElementById(headingId)?.closest('section')
+    if (!section) throw new Error(`Exhibit heading ${headingId} is missing.`)
+    section.id = `exhibit-${index + 1}`
+  })
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.exhibit-strip-item'))
+  for (const link of links) {
+    if (!document.getElementById(link.hash.slice(1))) throw new Error(`The exhibit strip links to a missing ${link.hash}.`)
+  }
+  // While the page scrolls, the link of the exhibit being read carries aria-current="true", which
+  // the strip underlines in the accent colour.
+  const markCurrent = (): void => {
+    let current = 0
+    links.forEach((link, index) => {
+      const target = document.getElementById(link.hash.slice(1))
+      if (target && target.getBoundingClientRect().top <= 120) current = index
+    })
+    links.forEach((link, index) => {
+      if (index === current) link.setAttribute('aria-current', 'true')
+      else link.removeAttribute('aria-current')
+    })
+  }
+  markCurrent()
+  window.addEventListener('scroll', markCurrent, { passive: true })
+  window.addEventListener('resize', markCurrent)
+}
+
 /** Plain-language on-ramp: what this is / why it matters, zero math, up front. */
 function buildIntro(): HTMLElement {
   return h('section', { class: 'panel intro', 'aria-labelledby': 'intro-h' }, [
@@ -93,6 +126,7 @@ function mount(): void {
   installChallengeShell()
   mountCmtChallenge()
   installReadingNotes()
+  installExhibitStrip()
   autoRun()
 }
 
