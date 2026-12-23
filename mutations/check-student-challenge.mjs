@@ -111,8 +111,8 @@ function runTests() {
 const restoreAll = () => { for (const [file, text] of Object.entries(originals)) writeFileSync(join(temporary, file), text); };
 
 try {
-  for (const dir of ['src', 'e2e', 'styles', 'public', 'python']) if (existsSync(join(root, dir))) cpSync(join(root, dir), join(temporary, dir), { recursive: true });
-  for (const file of ['package.json', 'tsconfig.json', 'vite.config.ts', 'playwright.config.ts', 'index.html']) cpSync(join(root, file), join(temporary, file));
+  for (const dir of ['src', 'e2e', 'styles', 'public', 'python', 'scripts']) if (existsSync(join(root, dir))) cpSync(join(root, dir), join(temporary, dir), { recursive: true });
+  for (const file of ['package.json', 'tsconfig.json', 'vite.config.ts', 'playwright.config.ts', 'index.html', 'README.md']) cpSync(join(root, file), join(temporary, file));
   symlinkSync(join(root, 'node_modules'), join(temporary, 'node_modules'), 'dir');
   requireBuild('Baseline');
   evidence.baselineBuildPassed = true;
