@@ -17,7 +17,9 @@ const FIELD = `  const big = b => b.reduce((a, x) => (a << 8n) | BigInt(x), 0n);
   const counter = (nonce, n) => { const j = new Uint8Array(16); j.set(nonce); j[15] = n; return j; };  // J0 = N || 0^31 || 1`;
 
 /** The same GCM-field operations for the Python worked programs. */
-const PYTHON_FIELD = `    def big(data: bytes) -> int:
+const PYTHON_FIELD = `    # GF(2^128) as GCM uses it: a block is a big integer, its first bit is the highest bit,
+    # and the field's 1 is 0x80 00 ... 00. Adding two elements is XOR (^).
+    def big(data: bytes) -> int:
         return int.from_bytes(data, 'big')
 
     def field_bytes(value: int) -> bytes:
@@ -25,7 +27,7 @@ const PYTHON_FIELD = `    def big(data: bytes) -> int:
 
     reduction = 0xe1 << 120
 
-    def multiply(x: int, y: int) -> int:
+    def multiply(x: int, y: int) -> int:  # NIST SP 800-38D, Algorithm 1
         z, v = 0, y
         for bit in range(127, -1, -1):
             if (x >> bit) & 1:
@@ -33,7 +35,7 @@ const PYTHON_FIELD = `    def big(data: bytes) -> int:
             v = (v >> 1) ^ reduction if v & 1 else v >> 1
         return z
 
-    def inverse(value: int) -> int:
+    def inverse(value: int) -> int:  # value to the power 2^128 - 2
         result, base, exponent = 1 << 127, value, (1 << 128) - 2
         while exponent:
             if exponent & 1:
@@ -83,6 +85,7 @@ ${FIELD}
 export const PYTHON_GCM_TWO_KEY_ATTACK = `def build_input() -> bytes:
     p = oracle.challenge(None)
 ${PYTHON_FIELD}
+    # For each key: H = E(0), the tag mask E(J0), and the keystream block E(J0 + 1).
     zero = bytes(16)
     j0, j1 = counter(p['nonce'], 1), counter(p['nonce'], 2)
     encrypted = oracle.aes(pack([
@@ -96,10 +99,14 @@ ${PYTHON_FIELD}
     h1, mask1, stream1 = big(block(0)), big(block(1)), block(2)
     h2, mask2, stream2 = big(block(3)), big(block(4)), block(5)
     associated = big(p['aad'])
-    lengths = (128 << 64) | 128
+    lengths = (128 << 64) | 128  # 16 bytes of associated data and 16 of ciphertext, in bits
+    # With one block A of associated data and one ciphertext block x, the GCM tag is
+    #   T = A*H^3 + x*H^2 + lengths*H + E(J0).
+    # T under key 1 = T under key 2 is a linear equation in x, so solve it for x.
     right = multiply(associated, cube(h1) ^ cube(h2)) ^ multiply(lengths, h1 ^ h2) ^ mask1 ^ mask2
     body_number = multiply(right, inverse(square(h1) ^ square(h2)))
     tag_number = multiply(associated, cube(h1)) ^ multiply(body_number, square(h1)) ^ multiply(lengths, h1) ^ mask1
+    # Each key decrypts the shared block x with its own keystream.
     body = field_bytes(body_number)
     ciphertext = body + field_bytes(tag_number)
     message1 = xor(body, stream1)
@@ -155,7 +162,9 @@ export const PYTHON_TRUNCATED_BIRTHDAY_ATTACK = `def build_input() -> bytes:
 
     p = oracle.challenge(None)
 ${PYTHON_FIELD}
-    target = bytes([0x5a]) * 16
+    # The tag is the start of S = E_K(V) XOR V. With V fixed, S depends only on the key,
+    # so try random keys until two of them give the same 3 bytes.
+    target = bytes([0x5a]) * 16  # V: any fixed block works
     tag_bytes = p['tagBytes']
     seen: dict[bytes, bytes] = {}
     found = None
@@ -170,7 +179,7 @@ ${PYTHON_FIELD}
             seen[value] = key
         if found is not None:
             break
-    if found is None:
+    if found is None:  # no match in 8,192 keys: return a valid answer that loses
         zero = bytes(16)
         return zero + zero + zero + zero + bytes(16 + tag_bytes) + zero + zero
 
@@ -185,6 +194,8 @@ ${PYTHON_FIELD}
     h2, stream2 = big(encrypted[32:48]), encrypted[48:64]
     lengths = (128 << 64) | 128
 
+    # Choose A so that J0 XOR GHASH = V under this key:
+    #   A*H^3 + body*H^2 + lengths*H = V XOR J0, solved for A.
     def steer(h: int) -> bytes:
         numerator = big(target) ^ big(j0) ^ multiply(big(body), square(h)) ^ multiply(lengths, h)
         return field_bytes(multiply(numerator, inverse(cube(h))))
@@ -219,6 +230,9 @@ export const PYTHON_GHASH_AD_COLLISION_ATTACK = `def build_input() -> bytes:
     p = oracle.challenge(None)
 ${PYTHON_FIELD}
     h = big(oracle.aes(pack([(p['key'], bytes(16))]))[0:16])
+    # With two blocks (a0, a1) of associated data, GHASH = a0*H^4 + a1*H^3 + (the rest).
+    # Changing them by (delta0, delta1) changes GHASH by H^3 * (delta0*H + delta1),
+    # which is zero when delta0 = delta1 / H.
     aad1 = os.urandom(32)
     delta1 = big(os.urandom(16)) | 1
     delta0 = multiply(delta1, inverse(h))
@@ -234,7 +248,7 @@ export const PYTHON_TWO_KEY_STARTER = `def build_input() -> bytes:
     # Public parameters: nonce, key1, key2, aad, tagBytes, aesBudget.
     p = oracle.challenge(None)
     # oracle.aes(pairs) accepts packed 16-byte-key || 16-byte-block pairs.
-    # Return exactly c || m1 || m2: 32 + 16 + 16 bytes.
+    # Return exactly c || m1 || m2: 32 + 16 + 16 bytes. c is 16 ciphertext bytes, then the tag.
     ciphertext = bytes(32)
     message1 = bytes(16)
     message2 = bytes(16)

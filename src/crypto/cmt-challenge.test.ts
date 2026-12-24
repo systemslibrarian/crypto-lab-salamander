@@ -5,7 +5,7 @@
  * from this lab's code.
  */
 import { createDecipheriv, createCipheriv } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { aesBlock, gcmEncrypt } from './aes'
 import { cauC1Decrypt, cauC1Encrypt, cauC4Decrypt, cauC4Encrypt, ghashAC } from './cau'
 import { AES_BUDGET, createCmtChallenge, judge, parseSerializedAnswer, TRUNCATED_TAG_BYTES, webPlatform, type CmtKind } from './cmt-challenge'
@@ -223,13 +223,50 @@ describe('game semantics', () => {
     await expect(game.oracles.challenge(null)).rejects.toThrow(`This game allows ${AES_BUDGET} AES blocks in total.`)
   })
 
+  it('allows exactly 16,384 AES blocks, and 128 pairs in one call', async () => {
+    expect(AES_BUDGET).toBe(16_384)
+    const game = await createCmtChallenge('gcm-two-keys')
+    for (let i = 0; i < 127; i++) await game.oracles.aes(new Uint8Array(32 * 128))
+    await game.oracles.aes(new Uint8Array(32 * 127))
+    const last = await game.oracles.aes(new Uint8Array(32)).catch((error: Error) => error.message)
+    expect(last).toBeInstanceOf(Uint8Array)
+    await expect(game.oracles.aes(new Uint8Array(32))).rejects.toThrow('This game allows 16384 AES blocks in total.')
+  })
+
+  it('draws every public value from the browser’s secure random source', async () => {
+    const source = vi.spyOn(globalThis.crypto, 'getRandomValues')
+    try {
+      const sizes = { 'gcm-two-keys': [12, 16, 16, 16], 'cau-c1-two-keys': [12, 16, 16, 16], 'cau-c1-t24': [12], 'cau-c1-ad': [12, 16, 16], 'cau-c4-ad': [12, 16, 16] }
+      for (const [kind, expected] of Object.entries(sizes)) {
+        source.mockClear()
+        const game = await createCmtChallenge(kind as CmtKind)
+        const drawn = source.mock.results.map((call) => toHex(call.value as Uint8Array))
+        expect(drawn.map((value) => value.length / 2)).toEqual(expected)
+        const view = (await game.oracles.challenge(null)) as Record<string, unknown>
+        expect(Object.values(view).filter((v) => v instanceof Uint8Array).map((v) => toHex(v as Uint8Array))).toEqual(drawn)
+      }
+    } finally {
+      source.mockRestore()
+    }
+  })
+
+  it('names the result, and lists at most six oracle calls of the game', async () => {
+    const won = (await play('gcm-two-keys', GCM_TWO_KEY_ATTACK)).outcome
+    expect(won.title).toBe('Commitment broken: one ciphertext, two contexts')
+    const game = await createCmtChallenge('gcm-two-keys')
+    for (let i = 0; i < 9; i++) await game.oracles.challenge(null)
+    const lost = await game.finish(game.parseResult(new Uint8Array(64)))
+    expect(lost.title).toBe('Not a commitment break')
+    expect(lost.queries).toHaveLength(6)
+  })
+
   it('rejects malformed oracle calls and malformed answers', async () => {
     for (const bad of [new Uint8Array(31), new Uint8Array(0), new Uint8Array(32 * 129), [1, 2], null]) {
       const game = await createCmtChallenge('gcm-two-keys')
       await expect(game.oracles.aes(bad)).rejects.toThrow(RangeError)
     }
     const g = await createCmtChallenge('gcm-two-keys')
-    await expect(g.oracles.challenge(1)).rejects.toThrow('Call challenge(null).')
+    await expect(g.oracles.challenge(1)).rejects.toThrow('Call oracle.challenge(None) in Python, or oracle.challenge(null) in JavaScript.')
     const g2 = await createCmtChallenge('cau-c1-ad')
     expect(() => g2.parseResult({ aad1: new Uint8Array(1) })).toThrow('exactly the byte-array fields aad1, aad2')
   })

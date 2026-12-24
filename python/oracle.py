@@ -1,20 +1,36 @@
-"""Native mirror of Salamander's browser Challenge oracle and checkers."""
+"""The five games of the Salamander Challenge, for your own computer.
+
+Each game publishes fresh random values and asks for one ciphertext that is
+valid in two contexts: under two keys, or with two associated-data strings.
+Nothing in a game is secret. The rules, the limits, the checks and the words are
+the page's; the words are in fixtures/messages.json, which the page reads too.
+
+AES and AES-GCM come from the `cryptography` package. CAU-C1 and CAU-C4 are
+written here from their definitions and checked against fixtures/vectors.json.
+This file is for this classroom game only.
+"""
 
 from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from pathlib import Path
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-AES_BUDGET = 16_384
-AES_PAIRS_PER_CALL = 128
+WORDS = json.loads((Path(__file__).resolve().parent / "fixtures" / "messages.json").read_text(encoding="utf-8"))
+ERRORS, REASONS, TITLES, LIMITS = WORDS["errors"], WORDS["reasons"], WORDS["titles"], WORDS["limits"]
+AES_BUDGET = LIMITS["aes_blocks_per_game"]
+AES_PAIRS_PER_CALL = LIMITS["aes_pairs_per_call"]
+MAX_FIELD_BYTES = LIMITS["record_field_bytes"]
 TRUNCATED_TAG_BYTES = 3
 
+# The fields of an answer and their widths, in the order build_input() joins them.
 LAYOUTS = {
     "gcm-two-keys": (("c", 32), ("m1", 16), ("m2", 16)),
     "cau-c1-two-keys": (("c", 32), ("m1", 16), ("m2", 16)),
@@ -32,14 +48,11 @@ def _aes_block(key: bytes, block: bytes) -> bytes:
 def _xor(*parts: bytes) -> bytes:
     if not parts or any(len(part) != len(parts[0]) for part in parts):
         raise ValueError("xor inputs must have one common length")
-    return bytes(value for value in map(lambda column: _xor_column(column), zip(*parts)))
-
-
-def _xor_column(column: tuple[int, ...]) -> int:
-    value = 0
-    for item in column:
-        value ^= item
-    return value
+    out = bytearray(len(parts[0]))
+    for part in parts:
+        for index, value in enumerate(part):
+            out[index] ^= value
+    return bytes(out)
 
 
 def _multiply(left: int, right: int) -> int:
@@ -107,115 +120,177 @@ def cau_c4_decrypt(key: bytes, nonce: bytes, aad: bytes, ciphertext: bytes) -> b
     return cau_c1_decrypt(_hte_subkey(key, nonce, aad), nonce, b"", ciphertext)
 
 
-def parse_serialized(kind: str, answer: bytes) -> dict[str, bytes]:
-    if kind not in LAYOUTS:
-        raise ValueError(f"unknown Challenge kind: {kind}")
-    if not isinstance(answer, bytes):
-        raise TypeError("build_input() must return bytes")
-    expected = sum(width for _, width in LAYOUTS[kind])
-    if len(answer) != expected:
-        raise ValueError(f"build_input() must return exactly {expected} bytes; received {len(answer)}")
-    parsed: dict[str, bytes] = {}
-    offset = 0
-    for name, width in LAYOUTS[kind]:
-        parsed[name] = answer[offset:offset + width]
-        offset += width
-    return parsed
+def gcm_encrypt(key: bytes, nonce: bytes, aad: bytes, message: bytes) -> bytes:
+    return AESGCM(key).encrypt(nonce, message, aad)
+
+
+def gcm_decrypt(key: bytes, nonce: bytes, aad: bytes, ciphertext: bytes) -> bytes | None:
+    if len(ciphertext) < 16:
+        return None
+    try:
+        return AESGCM(key).decrypt(nonce, ciphertext, aad)
+    except InvalidTag:
+        return None
+
+
+class GameError(Exception):
+    """A broken rule. The game ends as an error: never a win, never a loss."""
 
 
 @dataclass
-class Verdict:
+class Outcome:
     won: bool
-    cmtd: bool
-    cmt: bool
-    reason: str
+    title: str
+    detail: str
+    record: dict = field(default_factory=dict)
 
 
-class Oracle:
-    """One fresh game. Public methods match the browser's challenge/aes bridge."""
+def _is_bytes(value: object) -> bool:
+    return isinstance(value, (bytes, bytearray, memoryview))
 
-    def __init__(self, kind: str, parameters: dict[str, bytes] | None = None):
+
+def parse_answer(kind: str, answer: object) -> dict[str, bytes]:
+    """The page's answer rules: the joined byte string, or a dict with the named fields."""
+    layout = LAYOUTS[kind]
+    names = ", ".join(name for name, _width in layout)
+    if _is_bytes(answer):
+        data = bytes(memoryview(answer))
+        expected = sum(width for _name, width in layout)
+        if len(data) != expected:
+            raise GameError(ERRORS["answer_length"].format(expected=expected, received=len(data)))
+        parsed, offset = {}, 0
+        for name, width in layout:
+            parsed[name] = data[offset:offset + width]
+            offset += width
+        return parsed
+    if not isinstance(answer, dict):
+        raise GameError(ERRORS["answer_type"].format(fields=names))
+    if set(answer) != {name for name, _width in layout}:
+        raise GameError(ERRORS["record_fields"].format(fields=names))
+    parsed = {}
+    for name, _width in layout:
+        value = answer[name]
+        if not _is_bytes(value) or len(bytes(memoryview(value))) > MAX_FIELD_BYTES:
+            raise GameError(ERRORS["record_value"].format(field=name))
+        if name in ("key1", "key2") and len(bytes(memoryview(value))) != 16:
+            raise GameError(ERRORS["record_key"].format(field=name))
+        parsed[name] = bytes(memoryview(value))
+    return parsed
+
+
+class Game:
+    """One fresh game. Its public values come from os.urandom."""
+
+    def __init__(self, kind: str, parameters: dict[str, bytes] | None = None) -> None:
         if kind not in LAYOUTS:
             raise ValueError(f"unknown Challenge kind: {kind}")
         self.kind = kind
         self._aes_used = 0
-        self._failed: Exception | None = None
-        self._parameters = {"nonce": os.urandom(12)} if parameters is None else {key: bytes(value) for key, value in parameters.items()}
-        if parameters is None and kind in ("gcm-two-keys", "cau-c1-two-keys"):
+        self._failure: GameError | None = None
+        self._closed = False
+        if parameters is not None:   # fixed values, for tests
+            self._parameters = {name: bytes(value) for name, value in parameters.items()}
+            return
+        self._parameters = {"nonce": os.urandom(12)}
+        if kind in ("gcm-two-keys", "cau-c1-two-keys"):
             self._parameters["key1"] = os.urandom(16)
             self._parameters["key2"] = os.urandom(16)
             while self._parameters["key2"] == self._parameters["key1"]:
                 self._parameters["key2"] = os.urandom(16)
             self._parameters["aad"] = os.urandom(16)
-        elif parameters is None and kind in ("cau-c1-ad", "cau-c4-ad"):
+        elif kind in ("cau-c1-ad", "cau-c4-ad"):
             self._parameters["key"] = os.urandom(16)
             self._parameters["message"] = os.urandom(16)
 
-    def _check(self) -> None:
-        if self._failed is not None:
-            raise self._failed
+    def _check_open(self) -> None:
+        if self._failure is not None:
+            raise self._failure
+        if self._closed:
+            raise GameError(ERRORS["closed"])
 
-    def challenge(self, argument: None) -> dict[str, bytes | int]:
-        self._check()
+    def _fail(self, message: str) -> None:
+        """The first broken rule ends the game: every later call repeats it."""
+        self._failure = GameError(message)
+        raise self._failure
+
+    def challenge(self, argument: object) -> dict[str, bytes | int]:
+        """The public values of this game."""
+        self._check_open()
         if argument is not None:
-            self._failed = TypeError("call challenge(None)")
-            raise self._failed
-        view: dict[str, bytes | int] = {key: bytes(value) for key, value in self._parameters.items()}
+            self._fail(ERRORS["challenge_argument"])
+        view: dict[str, bytes | int] = dict(self._parameters)
         view["tagBytes"] = TRUNCATED_TAG_BYTES if self.kind == "cau-c1-t24" else 16
         view["aesBudget"] = AES_BUDGET
         return view
 
-    def aes(self, pairs: bytes) -> bytes:
-        self._check()
-        if not isinstance(pairs, bytes) or not pairs or len(pairs) % 32 or len(pairs) > 32 * AES_PAIRS_PER_CALL:
-            self._failed = ValueError(f"aes(pairs) takes 1 to {AES_PAIRS_PER_CALL} packed pairs")
-            raise self._failed
-        count = len(pairs) // 32
+    def aes(self, pairs: object) -> bytes:
+        """AES-128 of each packed pair: 16 key bytes, then 16 block bytes."""
+        self._check_open()
+        if not _is_bytes(pairs):
+            self._fail(ERRORS["aes_input"])
+        data = bytes(memoryview(pairs))
+        if not data or len(data) % 32 or len(data) > 32 * AES_PAIRS_PER_CALL:
+            self._fail(ERRORS["aes_input"])
+        count = len(data) // 32
         if self._aes_used + count > AES_BUDGET:
-            self._failed = ValueError(f"this game allows {AES_BUDGET} AES blocks")
-            raise self._failed
+            self._fail(ERRORS["aes_budget"])
         self._aes_used += count
-        return b"".join(_aes_block(pairs[offset:offset + 16], pairs[offset + 16:offset + 32]) for offset in range(0, len(pairs), 32))
+        return b"".join(_aes_block(data[at:at + 16], data[at + 16:at + 32]) for at in range(0, len(data), 32))
 
-    def judge(self, serialized: bytes) -> Verdict:
-        self._check()
-        answer = parse_serialized(self.kind, serialized)
-        p = self._parameters
-        if self.kind in ("gcm-two-keys", "cau-c1-two-keys"):
-            if p["key1"] == p["key2"]:
-                return Verdict(False, False, False, "the two keys are equal")
-            if self.kind == "gcm-two-keys":
-                def open_one(key: bytes) -> bytes | None:
-                    try:
-                        return AESGCM(key).decrypt(p["nonce"], answer["c"], p["aad"])
-                    except InvalidTag:
-                        return None
-                def seal_one(key: bytes, message: bytes) -> bytes:
-                    return AESGCM(key).encrypt(p["nonce"], message, p["aad"])
-            else:
-                def open_one(key: bytes) -> bytes | None:
-                    return cau_c1_decrypt(key, p["nonce"], p["aad"], answer["c"])
-                def seal_one(key: bytes, message: bytes) -> bytes:
-                    return cau_c1_encrypt(key, p["nonce"], p["aad"], message)
-            first, second = open_one(p["key1"]), open_one(p["key2"])
-            cmtd = first == answer["m1"] and second == answer["m2"]
-            cmt = seal_one(p["key1"], answer["m1"]) == answer["c"] and seal_one(p["key2"], answer["m2"]) == answer["c"]
-            return Verdict(cmtd, cmtd, cmt, "both contexts accepted" if cmtd else "a context rejected")
-        if self.kind == "cau-c1-t24":
-            if answer["key1"] == answer["key2"]:
-                return Verdict(False, False, False, "the two keys are equal")
-            first = cau_c1_decrypt(answer["key1"], p["nonce"], answer["aad1"], answer["c"], TRUNCATED_TAG_BYTES)
-            second = cau_c1_decrypt(answer["key2"], p["nonce"], answer["aad2"], answer["c"], TRUNCATED_TAG_BYTES)
-            cmtd = first == answer["m1"] and second == answer["m2"]
-            cmt = cau_c1_encrypt(answer["key1"], p["nonce"], answer["aad1"], answer["m1"], TRUNCATED_TAG_BYTES) == answer["c"] and cau_c1_encrypt(answer["key2"], p["nonce"], answer["aad2"], answer["m2"], TRUNCATED_TAG_BYTES) == answer["c"]
-            return Verdict(cmtd, cmtd, cmt, "both contexts accepted" if cmtd else "a context rejected")
-        if answer["aad1"] == answer["aad2"]:
-            return Verdict(False, False, False, "the associated-data strings are equal")
-        seal = cau_c1_encrypt if self.kind == "cau-c1-ad" else cau_c4_encrypt
-        opened = cau_c1_decrypt if self.kind == "cau-c1-ad" else cau_c4_decrypt
-        first = seal(p["key"], p["nonce"], answer["aad1"], p["message"])
-        second = seal(p["key"], p["nonce"], answer["aad2"], p["message"])
-        cmt = first == second
-        cmtd = opened(p["key"], p["nonce"], answer["aad1"], first) == p["message"] and opened(p["key"], p["nonce"], answer["aad2"], first) == p["message"]
-        return Verdict(cmt, cmtd, cmt, "both contexts accepted" if cmt else "the ciphertexts differ")
+    def finish(self, answer: object) -> Outcome:
+        """Judge the program's answer. An answer in the wrong format ends the game as an error."""
+        self._check_open()
+        try:
+            parsed = parse_answer(self.kind, answer)
+        except GameError as error:
+            self._failure = error
+            raise
+        self._closed = True
+        won, cmtd, cmt, reason = judge(self.kind, self._parameters, parsed)
+        return Outcome(
+            won=won,
+            title=TITLES["won" if won else "lost"],
+            detail=reason,
+            record={"kind": self.kind, "aesBlocks": self._aes_used, "cmtd": cmtd, "cmt": cmt},
+        )
 
+
+def judge(kind: str, p: dict[str, bytes], a: dict[str, bytes]) -> tuple[bool, bool, bool, str]:
+    """The page's checks, in the page's order: (won, cmtd, cmt, reason).
+
+    cmtd is the decryption form of the commitment game and cmt the encryption form.
+    """
+    nonce = p["nonce"]
+    if kind in ("gcm-two-keys", "cau-c1-two-keys"):
+        if p["key1"] == p["key2"]:
+            return False, False, False, REASONS["two_keys_equal"]
+        opened, seal = (gcm_decrypt, gcm_encrypt) if kind == "gcm-two-keys" else (cau_c1_decrypt, cau_c1_encrypt)
+        first = opened(p["key1"], nonce, p["aad"], a["c"])
+        second = opened(p["key2"], nonce, p["aad"], a["c"])
+        cmtd = first == a["m1"] and second == a["m2"]
+        cmt = seal(p["key1"], nonce, p["aad"], a["m1"]) == a["c"] and seal(p["key2"], nonce, p["aad"], a["m2"]) == a["c"]
+        if cmtd:
+            reason = REASONS["two_keys_won"]
+        elif first is None or second is None:
+            reason = REASONS["two_keys_tag"].format(number=1 if first is None else 2)
+        else:
+            reason = REASONS["two_keys_message"]
+        return cmtd, cmtd, cmt, reason
+    if kind == "cau-c1-t24":
+        if a["key1"] == a["key2"]:
+            return False, False, False, REASONS["t24_equal"]
+        short = TRUNCATED_TAG_BYTES
+        cmtd = (cau_c1_decrypt(a["key1"], nonce, a["aad1"], a["c"], short) == a["m1"]
+                and cau_c1_decrypt(a["key2"], nonce, a["aad2"], a["c"], short) == a["m2"])
+        cmt = (cau_c1_encrypt(a["key1"], nonce, a["aad1"], a["m1"], short) == a["c"]
+               and cau_c1_encrypt(a["key2"], nonce, a["aad2"], a["m2"], short) == a["c"])
+        return cmtd, cmtd, cmt, REASONS["t24_won" if cmtd else "t24_lost"]
+    if a["aad1"] == a["aad2"]:
+        return False, False, False, REASONS["ad_equal"]
+    seal, opened = (cau_c1_encrypt, cau_c1_decrypt) if kind == "cau-c1-ad" else (cau_c4_encrypt, cau_c4_decrypt)
+    first = seal(p["key"], nonce, a["aad1"], p["message"])
+    second = seal(p["key"], nonce, a["aad2"], p["message"])
+    cmt = first == second
+    cmtd = (opened(p["key"], nonce, a["aad1"], first) == p["message"]
+            and opened(p["key"], nonce, a["aad2"], first) == p["message"])
+    return cmt, cmtd, cmt, REASONS["ad_won" if cmt else "ad_lost"]

@@ -6,7 +6,9 @@ their sources, and explains how the checker itself is tested.
 
 ## The games (Bellare and Hoang, EUROCRYPT 2022)
 
-Master Catalog CL2697, doi:10.1007/978-3-031-07085-3_29, §3.
+“The paper” below is Mihir Bellare and Viet Tung Hoang, “Efficient Schemes for
+Committing Authenticated Encryption”, doi:10.1007/978-3-031-07085-3_29. The games are
+in its §3. (Numbers such as CL2704 are entries in this lab’s own paper catalog.)
 
 Each level ℓ fixes what a ciphertext must commit to, called WiC_ℓ: WiC₁ = K,
 WiC₃ = (K, N, A), WiC₄ = (K, N, A, M).
@@ -16,8 +18,9 @@ WiC₃ = (K, N, A), WiC₄ = (K, N, A, M).
 - **CMT-ℓ:** produce two such tuples that encrypt to the same C.
 
 The two forms are equivalent for tidy schemes, and every scheme here is tidy.
-The checker computes both on every answer. The tests require the two verdicts
-to agree on every worked and known-bad answer.
+The checker decides the first three exercises by decrypting (CMTD) and the last
+two by encrypting (CMT), and it records both verdicts in the exported JSON. The
+tests require the two verdicts to agree on every worked and known-bad answer.
 
 Python programs use the canonical `def build_input() -> bytes:` entry point.
 The first two exercises return `c || m1 || m2` (64 bytes); the truncated-tag
@@ -29,12 +32,12 @@ strings). The JavaScript toggle retains the equivalent named-record form.
 
 | Scheme | Level met | Level broken here | Source |
 |---|---|---|---|
-| AES-GCM | none | CMT-1 | CL2697 §1, citing earlier attacks |
+| AES-GCM | none | CMT-1 | The paper, §1, citing earlier attacks |
 | CAU-C1[AES, GHASH, 128] | CMT-1 | CMT-3 | Thm 5.1 (CMT-1). The CMT-3 break is derived and tested by this lab, not stated in the paper. |
-| CAU-C1 with a 24-bit tag | CMT-1 only to about 2¹² work | CMT-1 | CL2697, discussion after Thm 5.1 |
+| CAU-C1 with a 24-bit tag | CMT-1 only to about 2¹² work | CMT-1 | The paper, discussion after Thm 5.1 |
 | CAU-C4 = HtE[CAU-C1, H] | CMT-4 | — | Thm 3.1 |
 
-CAU-C1 (CL2697 Fig. 8) is GCM with one change: the tag is S = E_K(V) ⊕ V, where
+CAU-C1 (the paper, Fig. 8) is GCM with one change: the tag is S = E_K(V) ⊕ V, where
 V = pad(N) ⊕ GHASH_L(A, C) and L = E_K(0). HtE's H is HMAC-SHA-256 keyed by K over
 N ‖ A, truncated to 128 bits. The paper writes HMAC-SHA256(K‖N‖A)[1:k], and
 reading K as the HMAC key is this lab's choice.
@@ -54,7 +57,8 @@ success ≈ 1 − exp(−q(q−1)/2²⁵). Zero wins in n games is not a proof o
 only a 95% upper bound of about 3.8/n on this program's success rate.
 
 The AES oracle's 16,384-block budget counts work done **through the oracle**.
-A program that carries its own AES is bounded only by the runner's time limit.
+A program that carries its own AES is bounded only by the time limit: 4 seconds
+per game in Python, 2 seconds in JavaScript. One game allows 1,024 oracle calls.
 
 ## How the checker is tested
 
@@ -72,11 +76,18 @@ A program that carries its own AES is bounded only by the runner's time limit.
   - equal associated data;
   - an inversion program that would beat CAU-C1 without its feed-forward;
   - a pair that collides on 8 tag bits but not on 24.
-- **Game rules.** Parameters are fresh in every game, so a replayed winning answer
-  loses. The AES budget is enforced. Errors are fatal. No answer is scored while
-  a query is outstanding.
+- **Game rules.** Parameters are fresh in every game and come from the browser's
+  secure random source, so a replayed winning answer loses. The AES budget is
+  exactly 16,384 blocks. Errors are fatal. No answer is scored while a query is
+  outstanding.
 
-`npm run test:student-mutations` applies 14 mutations to the checker, the
+`src/crypto/cmt-decisions.test.ts` and the take-home kit's `tests/test_kit.py` play
+the same 76 cases from `python/fixtures/decisions.json`: wins, near misses, wrong
+formats, wrong calls and budget limits. The page and the kit must give the same
+result and the same words. The answers in that file were computed with separate
+Python code.
+
+`npm run test:student-mutations` applies 25 mutations to the checker, the
 constructions and the game. Each breaks the success check, not the display, and
 each must be caught by its named owning assertion. The evidence is in
 `docs/evidence/student-challenge-mutations.json` and in each CI run's artifact.
@@ -89,7 +100,7 @@ each must be caught by its named owning assertion. The evidence is in
   which WebCrypto does not offer.
 - OCH (CL5195, doi:10.1145/3719027.3765224). It is built on the Areion
   permutation, which WebCrypto does not offer. Its own paper equates its context
-  commitment with CL2697's CMT-4.
+  commitment with the paper's CMT-4.
 
 ## Further reading
 

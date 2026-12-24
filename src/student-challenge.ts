@@ -16,19 +16,23 @@ import {
   TWO_KEY_STARTER,
 } from './student-programs'
 import { withReading } from './reading'
+import words from '../python/fixtures/messages.json'
 
 type Answer = Awaited<ReturnType<Awaited<ReturnType<typeof createCmtChallenge>>['parseResult']>>
 
-const TWO_KEY_API = 'async function attack(oracle) → { c, m1, m2 }. await oracle.challenge(null) → public parameters. await oracle.aes(pairs) → AES-128 of each (key || block) pair.'
-const PYTHON_TWO_KEY_API = 'def build_input() -> bytes returns c || m1 || m2: exactly 32 + 16 + 16 bytes. The global oracle offers challenge(None) and aes(pairs).'
-const PYTHON_AD_API = 'def build_input() -> bytes returns aad1 || aad2, exactly 32 bytes per associated-data string (64 total).'
+/** The page and the take-home kit read their words from one file; the menu labels are there too. */
+const LABELS = words.exercises
+
+const PUBLIC_INPUTS = 'Every input is public: nothing is hidden from your program. oracle.aes gives AES-128 under any key, up to 128 (key, block) pairs per call and 16,384 blocks per game. You write the GF(2^128) arithmetic yourself. Every game has new random values, so an old answer does not win again.'
+const TWO_KEY_API = 'async function attack(oracle) → { c, m1, m2 }, where c is the ciphertext with its 16-byte tag at the end. await oracle.challenge(null) → the public values. await oracle.aes(pairs) → AES-128 of each (key || block) pair.'
+const PYTHON_TWO_KEY_API = 'def build_input() -> bytes returns c || m1 || m2, joined in this order: 32 + 16 + 16 bytes. c is 16 ciphertext bytes, then the 16-byte tag. oracle.challenge(None) returns the public values as a dict; oracle.aes(pairs) returns AES-128 of each packed (key, block) pair.'
+const PYTHON_AD_API = 'def build_input() -> bytes returns aad1 || aad2: two associated-data strings of exactly 32 bytes each, 64 bytes in all.'
 
 function exercise(
-  id: string,
   kind: CmtKind,
-  label: string,
   description: string,
   inputHint: string,
+  predict: string,
   apiHint: string,
   starter: string,
   pythonStarter: string,
@@ -36,6 +40,7 @@ function exercise(
   pythonSource: string,
   worked: NonNullable<StudentExercise<Answer>['worked']>,
 ): StudentExercise<Answer> {
+  const { id, label } = LABELS[kind]
   return {
     id,
     label,
@@ -44,13 +49,13 @@ function exercise(
     apiHint,
     metric: {
       kind: 'build',
-      explanation: 'Construction success is the fraction of independent fresh games in which the serialized answer passes both commitment checks. The interval is a 95% Wilson interval for this program and the stated game distribution.',
+      explanation: 'The success rate is wins divided by completed games: the share of fresh games in which the checker accepted your answer. The interval is a 95% Wilson interval for this program in this game. Zero wins in a sample does not prove that a scheme is secure.',
     },
     card: withReading('challenge', {
       construction: label,
       game: description,
       budget: inputHint,
-      predict: worked.prediction,
+      predict,
     }),
     starter,
     python: { starter: pythonStarter, apiHint: pythonApiHint },
@@ -61,72 +66,73 @@ function exercise(
 
 export const cmtExercises: readonly StudentExercise<Answer>[] = [
   exercise(
-    'cmt1-gcm', 'gcm-two-keys',
-    'AES-GCM: one ciphertext, two given keys (CMT-1)',
-    'Each game publishes two distinct random AES-128 keys, a 96-bit nonce and 16 bytes of associated data. Build one ciphertext-and-tag that WebCrypto’s AES-GCM verifier accepts under both keys. This is the CMTD-1 game of Bellare and Hoang: the keys differ, so success means GCM did not commit to its key.',
-    'Every input is public, and nothing is hidden from your program. oracle.aes gives you AES-128 under any key (up to 128 pairs per call, 16,384 blocks per game). You write the GF(2^128) arithmetic. A new game draws new keys, nonce and associated data, so an old answer cannot be replayed.',
+    'gcm-two-keys',
+    'Each game publishes two different random AES-128 keys, a 96-bit nonce and 16 bytes of associated data. Build one ciphertext with its tag that WebCrypto’s AES-GCM accepts under both keys, and state the message that each key gives. If nobody can do this for a scheme, the scheme commits to its key; Bellare and Hoang call that property CMT-1.',
+    PUBLIC_INPUTS,
+    'You know both keys. Can you choose a ciphertext block so that both tags come out the same? In what share of games will that work?',
     TWO_KEY_API, TWO_KEY_STARTER, PYTHON_TWO_KEY_STARTER, PYTHON_TWO_KEY_API, PYTHON_GCM_TWO_KEY_ATTACK,
     {
       source: GCM_TWO_KEY_ATTACK,
       title: 'Solve the tag equation for one free block',
-      prediction: 'Success 1. The only failure is H1 = H2, i.e. E_K1(0) = E_K2(0) for distinct keys, which has probability 2⁻¹²⁸.',
-      explanation: 'Once the keys are known, a GCM tag is a polynomial in H with the ciphertext blocks as coefficients. Requiring the two tags to be equal gives one linear equation in a free ciphertext block. Bellare and Hoang list GCM among the schemes that are not CMT-1 secure (CL2697 §1, citing earlier attacks).',
+      prediction: 'Success 1: a win in every game. The program fails only if H1 = H2, that is E_K1(0) = E_K2(0) for two different keys, which has probability about 2⁻¹²⁸.',
+      explanation: 'Once a key is known, its GCM tag is a polynomial in H = E_K(0) with the ciphertext blocks as coefficients. Setting the two tags equal gives one linear equation in the free ciphertext block, and a linear equation in GF(2^128) can be solved with one division. GCM is not CMT-1 secure. This does not break ordinary AES-GCM authentication: the program had to know both keys.',
     },
   ),
   exercise(
-    'cmt1-cau-c1', 'cau-c1-two-keys',
-    'CAU-C1: the same task against a committing GCM variant',
-    'CAU-C1 (Bellare and Hoang, CL2697 Fig. 8) is GCM with one change: the tag is S = E_K(V) ⊕ V with V = pad(N) ⊕ GHASH, a Davies-Meyer feed-forward, instead of E_K(J0) ⊕ GHASH. The ciphertext body is unchanged. Same parameters and answer format as the GCM exercise; the 128-bit tag is not truncated.',
-    'Same as the GCM exercise.', TWO_KEY_API, TWO_KEY_STARTER, PYTHON_TWO_KEY_STARTER, PYTHON_TWO_KEY_API, PYTHON_GCM_TWO_KEY_ATTACK,
+    'cau-c1-two-keys',
+    'CAU-C1 (Bellare and Hoang, Fig. 8) is GCM with one change, in the tag. GCM’s tag is E_K(J0) ⊕ GHASH, where J0 is the padded nonce. CAU-C1 first computes V = J0 ⊕ GHASH, and its tag is E_K(V) ⊕ V, a step called Davies-Meyer. The ciphertext body is the same. The game and the answer format are those of the GCM exercise, and the tag keeps its full 128 bits.',
+    PUBLIC_INPUTS,
+    'Will your GCM program still win? Look at the new tag rule: is the tag still a linear function of the ciphertext block?',
+    TWO_KEY_API, TWO_KEY_STARTER, PYTHON_TWO_KEY_STARTER, PYTHON_TWO_KEY_API, PYTHON_GCM_TWO_KEY_ATTACK,
     {
       source: GCM_TWO_KEY_ATTACK,
-      title: 'Run the GCM solver unchanged',
-      prediction: 'Success 0. Any program is bounded by CL2697 Theorem 5.1, a collision bound on truncated Davies-Meyer: with a 128-bit tag, about 2⁶⁴ work for even a 50% chance. Zero wins in n games gives a 95% upper bound of about 3.8/n, not a proof.',
-      explanation: 'The tag no longer adds a key-dependent mask to a linear function of the ciphertext; it enciphers that function’s output and feeds it forward. There is no linear equation left to solve. CAU-C1 meets CMT-1.',
+      title: 'Run the GCM program unchanged',
+      prediction: 'Success 0 in any batch you can run. By the paper’s commitment theorem, a win needs a collision in truncated Davies-Meyer. With a 128-bit tag that takes about 2⁶⁴ AES calls for an even chance. Zero wins in n games is only a 95% upper bound of about 3.8/n on this program’s success rate, not a proof.',
+      explanation: 'GCM adds a mask that depends only on the key and the nonce to a linear function of the ciphertext. CAU-C1 instead encrypts the output of that linear function and adds it back in, so there is no linear equation left to solve. CAU-C1 is CMT-1 secure: it commits to its key.',
     },
   ),
   exercise(
-    'cmt1-cau-c1-t24', 'cau-c1-t24',
-    'CAU-C1 with a 24-bit tag: birthday-break CMT-1',
-    'The same CAU-C1, but the tag is truncated to 24 bits and you choose both keys and both associated-data strings. CL2697 notes that two-way CMT-1 for CAU-C1 falls to about 2^(τ/2) work, which is why a full 128-bit tag is required for birthday-level security.',
-    'Only a fresh nonce is published. oracle.aes is the only AES you need; its 16,384-block budget is a count, not a limit: a program that carries its own AES is bounded only by the runner’s time limit.',
-    'async function attack(oracle) → { key1, key2, aad1, aad2, c, m1, m2 } with key1 ≠ key2. oracle.challenge(null) → { nonce, tagBytes, aesBudget }.',
+    'cau-c1-t24',
+    'This is CAU-C1 again, but only the first 24 bits of the tag are kept, and you choose both keys and both associated-data strings. Build one ciphertext that decrypts under (key1, aad1) and under (key2, aad2). The two keys must be different.',
+    'Each game publishes only a fresh nonce. oracle.aes answers at most 16,384 AES blocks per game. That budget counts only oracle calls: a program that carries its own AES is limited only by the time per game.',
+    'About how many random keys do you need before two of them give the same 24-bit value? What success rate do you expect with 2,048, 4,096 and 8,192 keys?',
+    'async function attack(oracle) → { key1, key2, aad1, aad2, c, m1, m2 } with key1 ≠ key2. await oracle.challenge(null) → { nonce, tagBytes, aesBudget }.',
     TRUNCATED_STARTER, PYTHON_TRUNCATED_STARTER,
-    'def build_input() -> bytes returns key1 || key2 || aad1 || aad2 || c || m1 || m2 with widths 16, 16, 16, 16, 19, 16 and 16 bytes (115 total).',
+    'def build_input() -> bytes returns key1 || key2 || aad1 || aad2 || c || m1 || m2, joined in this order: 16, 16, 16, 16, 19, 16 and 16 bytes (115 in all). c is 16 ciphertext bytes, then the 3-byte tag.',
     PYTHON_TRUNCATED_BIRTHDAY_ATTACK,
     {
       source: TRUNCATED_BIRTHDAY_ATTACK,
-      title: 'Search keys for a 24-bit Davies-Meyer collision, then steer A',
-      prediction: 'With 8192 keys: success ≈ 1 − exp(−8192·8191/2²⁵) ≈ 0.865 (2048: 0.117; 4096: 0.393; 12288: 0.989). Ideal-cipher model for AES.',
-      explanation: 'S = E_K(V) ⊕ V depends only on the key once V is fixed, so the birthday search runs over keys alone. For the two colliding keys, solving one GF(2^128) equation picks associated data that makes V come out. The ciphertext body is shared, and each key decrypts it to its own message.',
+      title: 'Search keys for a 24-bit collision, then choose the associated data',
+      prediction: 'With 8,192 keys: success ≈ 1 − exp(−8192·8191/2²⁵) ≈ 0.865 (2,048 keys: 0.117; 4,096: 0.393; 12,288: 0.989). This treats AES as an ideal cipher.',
+      explanation: 'S = E_K(V) ⊕ V depends only on the key once V is fixed. So the program fixes V and tries random keys until two of them give the same first 24 bits of S: a birthday search. Then, for each of the two keys, one equation in GF(2^128) gives the associated data that leads to this V. Both keys share the ciphertext body, and each decrypts it to its own message. A τ-bit tag falls to about 2^(τ/2) work, which is why the full 128-bit tag matters.',
     },
   ),
   exercise(
-    'cmt3-cau-c1', 'cau-c1-ad',
-    'CAU-C1, same key: two associated-data strings, one ciphertext (CMT-3)',
-    'One key, one nonce and one 16-byte message are published. Find two different associated-data strings that give the same CAU-C1 ciphertext. That breaks CMT-3: the ciphertext does not commit to (K, N, A).',
-    'All parameters are public.',
-    'async function attack(oracle) → { aad1, aad2 } with aad1 ≠ aad2. oracle.challenge(null) → { nonce, key, message }.',
+    'cau-c1-ad',
+    'Each game publishes one key, one nonce and one 16-byte message. Find two different associated-data strings that give the same CAU-C1 ciphertext, tag included. If nobody can do this for a scheme, or do it with two keys or two nonces, the scheme is CMT-3 secure: its ciphertext commits to the key, the nonce and the associated data.',
+    PUBLIC_INPUTS,
+    'Which part of the CAU-C1 tag depends on the associated data? You know the key: can you change the associated data without changing that part? In what share of games?',
+    'async function attack(oracle) → { aad1, aad2 } with aad1 ≠ aad2. await oracle.challenge(null) → { nonce, key, message, tagBytes, aesBudget }.',
     AD_STARTER, PYTHON_AD_STARTER, PYTHON_AD_API, PYTHON_GHASH_AD_COLLISION_ATTACK,
     {
       source: GHASH_AD_COLLISION_ATTACK,
       title: 'A GHASH collision in the associated data',
-      prediction: 'Success 1. CAU-C1 sees A only through GHASH, and anyone holding K can solve for GHASH collisions. This lab derived and tested that fact; CL2697 states only that CMT-4 needs the associated data hashed with a collision-resistant hash.',
-      explanation: 'CMT-1 commits to the key and nothing else. Context commitment needs more, and HtE is the paper’s way to add it.',
+      prediction: 'Success 1: a win in every game. CAU-C1 uses the associated data only inside GHASH, and anyone who knows K can solve for two inputs with the same GHASH value. This lab worked out and tested this break; it is not quoted from the paper.',
+      explanation: 'CAU-C1 commits to its key (CMT-1) but not to the associated data. Committing to the whole context needs one more step, and the paper’s HtE transform is one way to add it. The last exercise tests it.',
     },
   ),
   exercise(
-    'cmt3-cau-c4', 'cau-c4-ad',
-    'CAU-C4 = HtE[CAU-C1]: the same task against context commitment',
-    'CAU-C4 first derives a subkey from (K, N, A) with HMAC-SHA-256 (keyed by K, truncated to 128 bits), then runs CAU-C1 under it with empty associated data (CL2697 §3, HtE). Same parameters and answer format as the previous exercise.',
-    'All parameters are public.',
-    'async function attack(oracle) → { aad1, aad2 } with aad1 ≠ aad2. oracle.challenge(null) → { nonce, key, message }.',
+    'cau-c4-ad',
+    'CAU-C4 first makes a new key from (K, N, A) with HMAC-SHA-256, using K as the HMAC key and keeping 128 bits. Then it runs CAU-C1 under that new key with empty associated data; the paper calls this step HtE. The game and the answer format are those of the CAU-C1 associated-data exercise.',
+    PUBLIC_INPUTS,
+    'What happens to your two associated-data strings from the CAU-C1 exercise when each one leads to its own new key? In what share of games will the program win?',
+    'async function attack(oracle) → { aad1, aad2 } with aad1 ≠ aad2. await oracle.challenge(null) → { nonce, key, message, tagBytes, aesBudget }.',
     AD_STARTER, PYTHON_AD_STARTER, PYTHON_AD_API, PYTHON_GHASH_AD_COLLISION_ATTACK,
     {
       source: GHASH_AD_COLLISION_ATTACK,
       title: 'Run the GHASH-collision program unchanged',
-      prediction: 'Success 0. CL2697 Theorem 3.1 bounds any program by the collision advantage of the subkey hash plus CAU-C1’s CMT-1 advantage. CAU-C4 meets CMT-4.',
-      explanation: 'Different associated data now means a different subkey, so the two encryptions share nothing a GHASH collision could exploit.',
+      prediction: 'Success 0 in any batch you can run. By the paper’s theorem for HtE, a win needs a collision in the hash that makes the new key, or a CMT-1 break of CAU-C1.',
+      explanation: 'Different associated data now gives a different key, so a GHASH collision under the old key no longer helps. CAU-C4 is CMT-4 secure: its ciphertext commits to the key, the nonce, the associated data and the message.',
     },
   ),
 ]
@@ -141,21 +147,21 @@ export function mountCmtChallenge(): void {
     goal: 'Build one ciphertext that is valid in two different cryptographic contexts, then measure which constructions commit to their key and associated data.',
     heading: 'Challenge',
     kicker: 'STUDENT-WRITTEN PYTHON',
-    intro: 'Construct the ambiguous ciphertext yourself, then run the same idea against schemes designed to prevent it. The checker performs both real decryptions and verifies every message you claim. The contrast shows exactly which context each toy construction commits to, without treating ordinary AES-GCM authentication as broken.',
-    rules: 'Each game publishes fresh parameters. Python build_input() returns the exact serialized byte string stated by the selected exercise; the JavaScript option retains its named-record format. The checker runs real WebCrypto AES-GCM or the page’s tested CAU-C1 and CAU-C4 implementation and accepts only if both commitment checks hold. An invalid call, exceeded 16,384-block AES budget, wrong-width answer, exception or timeout aborts the batch instead of counting as a loss.',
-    runtimeHint: 'Every game uses a fresh isolated execution context. Python runs in a dedicated worker with an external deadline; a timeout terminates that worker, and a later attempt starts clean.',
-    traceHint: 'The public keys and parameters are freshly sampled for each game. Private checker state and results are never put in a shared link.',
+    intro: 'In Exhibit 1 the page built one AES-GCM ciphertext that opens under two keys. Here you write the program that builds it. Then you run the same idea against CAU-C1 and CAU-C4, two schemes made to prevent it, and find out what each one ties its ciphertext to. AES-GCM still detects a change made by someone who does not know the key; what it lacks is a tie to one key.',
+    rules: 'In Python, build_input() returns one byte string in the format that the exercise states; in JavaScript, attack(oracle) returns a record of byte arrays. In the first three exercises the checker decrypts your ciphertext under both keys: you win if both tags verify and each key gives the message you stated. In the last two it encrypts the published message with both associated-data strings: you win if the two ciphertexts are the same. AES-GCM runs in WebCrypto; CAU-C1 and CAU-C4 are this page’s own tested code. One game allows 16,384 AES blocks and 1,024 oracle calls, and lasts at most 4 seconds in Python or 2 seconds in JavaScript. A wrong call, an answer in the wrong format, a program error or a timeout stops the whole batch and is never counted as a loss.',
+    runtimeHint: 'Your program runs in an isolated worker, and every game starts it again with fresh variables. A game that runs too long is stopped, and a later run starts clean.',
+    traceHint: 'This shows the first oracle calls of the last game (up to six) and the checker’s decision. A shared link holds only the exercise, the language and your program, never results.',
     languages: ['python', 'javascript'],
     classroom: {
       title: 'A classroom experiment',
       steps: [
-        'Write the GCM tag as a polynomial in H and find the linear equation for one free block. Predict the GCM success rate, then run it.',
-        'Run the same code against CAU-C1 and explain which single change defeats it.',
-        'Predict the 24-bit birthday attack’s success for 2048, 4096 and 8192 keys, then measure at least two of them.',
-        'Break CMT-3 for CAU-C1 with a GHASH collision, then explain why CAU-C4 is immune.',
+        'For each key, write the GCM tag as a polynomial in H. Which ciphertext block can you still choose? Predict the success rate for GCM, then run your program.',
+        'Run the same program against CAU-C1. Which single change in the tag rule makes the difference?',
+        'For the 24-bit tag, predict the success rate with 2,048, 4,096 and 8,192 keys, then measure at least two of them.',
+        'Find two associated-data strings with the same CAU-C1 ciphertext. Run that program against CAU-C4 and explain the result.',
       ],
-      handIn: 'Submit your programs, predictions, exported JSON, batch history and Wilson intervals, and a paragraph on why zero wins in a batch is not a security proof.',
-      link: { href: 'https://github.com/systemslibrarian/crypto-lab-salamander/blob/main/docs/attack-challenge.md', label: 'Instructor and student worksheet' },
+      handIn: 'Hand in your programs, your predictions and the exported JSON files (they hold the win counts, the Wilson intervals and how many batches you ran with the same code). Add one paragraph: why does a batch with zero wins not prove that a scheme is secure?',
+      link: { href: 'https://github.com/systemslibrarian/crypto-lab-salamander/blob/main/docs/attack-challenge.md', label: 'Worksheet for teachers and students (it states the predicted results)' },
     },
     defaultTrials: 20,
     maxTrials: 500,

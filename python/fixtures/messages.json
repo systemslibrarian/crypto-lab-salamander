@@ -1,0 +1,43 @@
+{
+  "limits": {
+    "aes_blocks_per_game": 16384,
+    "aes_pairs_per_call": 128,
+    "oracle_calls_per_game": 1024,
+    "record_field_bytes": 1024,
+    "python_seconds_per_game": 4
+  },
+  "exercises": {
+    "gcm-two-keys": { "id": "cmt1-gcm", "label": "AES-GCM: one ciphertext, two given keys (CMT-1)" },
+    "cau-c1-two-keys": { "id": "cmt1-cau-c1", "label": "CAU-C1: the same task against a changed GCM (CMT-1)" },
+    "cau-c1-t24": { "id": "cmt1-cau-c1-t24", "label": "CAU-C1 with a 24-bit tag: you choose both keys (CMT-1)" },
+    "cau-c1-ad": { "id": "cmt3-cau-c1", "label": "CAU-C1, same key: two associated-data strings, one ciphertext (CMT-3)" },
+    "cau-c4-ad": { "id": "cmt3-cau-c4", "label": "CAU-C4 = HtE[CAU-C1]: the same task, same key (CMT-3)" }
+  },
+  "titles": {
+    "won": "Commitment broken: one ciphertext, two contexts",
+    "lost": "Not a commitment break"
+  },
+  "reasons": {
+    "two_keys_won": "C decrypts to M1 under key 1 and to M2 under key 2.",
+    "two_keys_tag": "The tag did not verify under key {number}.",
+    "two_keys_message": "C verified, but did not decrypt to the messages you stated.",
+    "two_keys_equal": "The two keys are equal, so nothing is committed to.",
+    "t24_won": "C decrypts under both of your keys with the 24-bit tag.",
+    "t24_lost": "C did not verify and decrypt to the stated messages under both keys.",
+    "t24_equal": "key1 equals key2, so there is only one key: not a commitment break.",
+    "ad_won": "Both associated-data strings give the same ciphertext.",
+    "ad_lost": "The two associated-data strings give different ciphertexts.",
+    "ad_equal": "aad1 equals aad2, so there is only one context: not a commitment break."
+  },
+  "errors": {
+    "challenge_argument": "Call oracle.challenge(None) in Python, or oracle.challenge(null) in JavaScript.",
+    "aes_input": "oracle.aes(pairs) takes 1 to 128 pairs joined into one byte string: 16 key bytes, then 16 block bytes, for each pair.",
+    "aes_budget": "This game allows 16384 AES blocks in total.",
+    "answer_type": "Python build_input() returns the documented serialized bytes; JavaScript attack(oracle) returns a record with {fields}.",
+    "answer_length": "build_input() must return exactly {expected} serialized bytes for this exercise; received {received}.",
+    "record_fields": "Return a record with exactly the byte-array fields {fields}.",
+    "record_value": "Field {field} must be a byte string of at most 1024 bytes.",
+    "record_key": "Field {field} must be a 16-byte AES-128 key.",
+    "closed": "This game is already closed."
+  }
+}

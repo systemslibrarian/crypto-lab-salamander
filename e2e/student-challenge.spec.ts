@@ -86,13 +86,27 @@ test.describe('committing-AE challenge', () => {
     expect(await runBatch(page, 10)).toBe(0)
   })
 
+  test('every exercise asks for a prediction and starts from a program that runs and loses', async ({ page }) => {
+    await boot(page, 'dark')
+    const predict = page.locator('#student-card .student-card-facts > div', { hasText: 'Predict before you run' }).locator('dd')
+    for (const id of ['cmt1-gcm', 'cmt1-cau-c1', 'cmt1-cau-c1-t24', 'cmt3-cau-c1', 'cmt3-cau-c4']) {
+      await select(page, id)
+      await expect(predict).toContainText('?')
+      await expect(page.locator('#student-contract')).not.toContainText('Success')
+      await page.locator('#student-step').click()
+      await expect(page.locator('#student-state')).toHaveAttribute('data-state', 'step', { timeout: 120_000 })
+      await expect(page.locator('#student-wins')).toHaveText('0')
+      await expect(page.locator('#student-trial')).toContainText('Not a commitment break')
+    }
+  })
+
   test('invalid oracle calls and malformed answers abort the batch and name the cause', async ({ page }) => {
     await boot(page, 'dark')
     await select(page, 'cmt1-gcm')
     for (const [code, cause] of [
       ['def build_input() -> bytes:\n    oracle.challenge(None)\n    return bytes(63)\n', 'exactly 64 serialized bytes'],
       ['def build_input() -> bytes:\n    try:\n        oracle.aes(bytes(31))\n    except Exception:\n        pass\n    return bytes(64)\n', '1 to 128'],
-      ['def build_input() -> bytes:\n    oracle.challenge(1)\n    return bytes(64)\n', 'Call challenge(null)'],
+      ['def build_input() -> bytes:\n    oracle.challenge(1)\n    return bytes(64)\n', 'Call oracle.challenge(None) in Python'],
     ] as const) {
       await page.locator('#student-code').fill(code)
       await page.locator('#student-run').click()

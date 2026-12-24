@@ -15,6 +15,8 @@ import type { StudentGame, StudentQuery, WireValue } from 'crypto-lab-hidden-bit
 import { ecb } from '@noble/ciphers/aes.js'
 import { gcmDecrypt, gcmEncrypt, randomBytes } from './aes'
 import { cauC1Decrypt, cauC1Encrypt, cauC4Decrypt, cauC4Encrypt } from './cau'
+// The result and refusal words, shared with the take-home Python kit.
+import words from '../../python/fixtures/messages.json'
 
 export type CmtKind = 'gcm-two-keys' | 'cau-c1-two-keys' | 'cau-c1-t24' | 'cau-c1-ad' | 'cau-c4-ad'
 
@@ -22,6 +24,13 @@ export const AES_BUDGET = 16_384
 export const AES_PAIRS_PER_CALL = 128
 export const TRUNCATED_TAG_BYTES = 3
 const MAX_FIELD_BYTES = 1024
+/** The page lists the first oracle calls of the last game, not all of them. */
+const TRACE_LIMIT = 6
+const { errors, reasons, titles } = words
+
+/** Put values into a shared message, for example {field}. */
+const fill = (text: string, values: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]))
 
 export interface CmtPlatform {
   randomBytes(length: number): Uint8Array
@@ -84,7 +93,7 @@ export function parseSerializedAnswer(kind: CmtKind, raw: Uint8Array): Answer {
   const layout = SERIALIZED_FIELDS[kind]
   const expected = layout.reduce((sum, [, length]) => sum + length, 0)
   if (raw.length !== expected) {
-    throw new TypeError(`build_input() must return exactly ${expected} serialized bytes for this exercise; received ${raw.length}.`)
+    throw new TypeError(fill(errors.answer_length, { expected, received: raw.length }))
   }
   const out: Record<string, Uint8Array> = {}
   let offset = 0
@@ -99,18 +108,18 @@ function parseAnswer(kind: CmtKind, raw: unknown): Answer {
   const fields = FIELDS[kind]
   if (raw instanceof Uint8Array) return parseSerializedAnswer(kind, raw)
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    throw new TypeError(`Python build_input() returns the documented serialized bytes; JavaScript attack(oracle) returns a record with ${fields.join(', ')}.`)
+    throw new TypeError(fill(errors.answer_type, { fields: fields.join(', ') }))
   }
   const record = raw as Record<string, unknown>
   const keys = Object.keys(record)
   if (keys.length !== fields.length || !fields.every((f) => keys.includes(f))) {
-    throw new TypeError(`Return a record with exactly the byte-array fields ${fields.join(', ')}.`)
+    throw new TypeError(fill(errors.record_fields, { fields: fields.join(', ') }))
   }
   const out: Record<string, Uint8Array> = {}
   for (const f of fields) {
     const v = record[f]
-    if (!(v instanceof Uint8Array) || v.length > MAX_FIELD_BYTES) throw new TypeError(`Field ${f} must be a Uint8Array of at most ${MAX_FIELD_BYTES} bytes.`)
-    if ((f === 'key1' || f === 'key2') && v.length !== 16) throw new TypeError(`Field ${f} must be a 16-byte AES-128 key.`)
+    if (!(v instanceof Uint8Array) || v.length > MAX_FIELD_BYTES) throw new TypeError(fill(errors.record_value, { field: f }))
+    if ((f === 'key1' || f === 'key2') && v.length !== 16) throw new TypeError(fill(errors.record_key, { field: f }))
     out[f] = v.slice()
   }
   return Object.freeze(out)
@@ -128,7 +137,7 @@ export interface CmtVerdict {
 export async function judge(kind: CmtKind, p: Readonly<Record<string, Uint8Array>>, a: Answer): Promise<CmtVerdict> {
   if (kind === 'gcm-two-keys' || kind === 'cau-c1-two-keys') {
     // WiC_1 differs because the game drew two distinct keys.
-    if (equalBytes(p.key1, p.key2)) return { won: false, cmtd: false, cmt: false, reason: 'The two keys are equal, so nothing is committed to.' }
+    if (equalBytes(p.key1, p.key2)) return { won: false, cmtd: false, cmt: false, reason: reasons.two_keys_equal }
     const open = kind === 'gcm-two-keys'
       ? (k: Uint8Array) => gcmOpen(k, p.nonce, p.aad, a.c)
       : (k: Uint8Array) => cauC1Decrypt(k, p.nonce, p.aad, a.c)
@@ -140,24 +149,24 @@ export async function judge(kind: CmtKind, p: Readonly<Record<string, Uint8Array
     const cmtd = d1 !== null && d2 !== null && equalBytes(d1, a.m1) && equalBytes(d2, a.m2)
     const cmt = equalBytes(await seal(p.key1, a.m1), a.c) && equalBytes(await seal(p.key2, a.m2), a.c)
     const reason = cmtd
-      ? 'C decrypts to M1 under key 1 and to M2 under key 2.'
+      ? reasons.two_keys_won
       : d1 === null || d2 === null
-        ? `The tag did not verify under key ${d1 === null ? 1 : 2}.`
-        : 'C verified, but did not decrypt to the messages you stated.'
+        ? fill(reasons.two_keys_tag, { number: d1 === null ? 1 : 2 })
+        : reasons.two_keys_message
     return { won: cmtd, cmtd, cmt, reason }
   }
   if (kind === 'cau-c1-t24') {
-    if (equalBytes(a.key1, a.key2)) return { won: false, cmtd: false, cmt: false, reason: 'key1 equals key2, so WiC_1 is the same for both tuples: not a commitment break.' }
+    if (equalBytes(a.key1, a.key2)) return { won: false, cmtd: false, cmt: false, reason: reasons.t24_equal }
     const d1 = await cauC1Decrypt(a.key1, p.nonce, a.aad1, a.c, TRUNCATED_TAG_BYTES)
     const d2 = await cauC1Decrypt(a.key2, p.nonce, a.aad2, a.c, TRUNCATED_TAG_BYTES)
     const cmtd = d1 !== null && d2 !== null && equalBytes(d1, a.m1) && equalBytes(d2, a.m2)
     const cmt = equalBytes(await cauC1Encrypt(a.key1, p.nonce, a.aad1, a.m1, TRUNCATED_TAG_BYTES), a.c)
       && equalBytes(await cauC1Encrypt(a.key2, p.nonce, a.aad2, a.m2, TRUNCATED_TAG_BYTES), a.c)
-    const reason = cmtd ? 'C decrypts under both of your keys with the 24-bit tag.' : 'C did not verify and decrypt to the stated messages under both keys.'
+    const reason = cmtd ? reasons.t24_won : reasons.t24_lost
     return { won: cmtd, cmtd, cmt, reason }
   }
   // CMT-3: same key, nonce and message; the associated data must differ.
-  if (equalBytes(a.aad1, a.aad2)) return { won: false, cmtd: false, cmt: false, reason: 'aad1 equals aad2, so WiC_3 is the same for both tuples: not a commitment break.' }
+  if (equalBytes(a.aad1, a.aad2)) return { won: false, cmtd: false, cmt: false, reason: reasons.ad_equal }
   const seal = kind === 'cau-c1-ad' ? cauC1Encrypt : cauC4Encrypt
   const open = kind === 'cau-c1-ad' ? cauC1Decrypt : cauC4Decrypt
   const c1 = await seal(p.key, p.nonce, a.aad1, p.message)
@@ -166,7 +175,7 @@ export async function judge(kind: CmtKind, p: Readonly<Record<string, Uint8Array
   const o1 = await open(p.key, p.nonce, a.aad1, c1)
   const o2 = await open(p.key, p.nonce, a.aad2, c1)
   const cmtd = o1 !== null && o2 !== null && equalBytes(o1, p.message) && equalBytes(o2, p.message)
-  return { won: cmt, cmtd, cmt, reason: cmt ? 'Both associated-data strings give the same ciphertext.' : 'The two associated-data strings give different ciphertexts.' }
+  return { won: cmt, cmtd, cmt, reason: cmt ? reasons.ad_won : reasons.ad_lost }
 }
 
 /** One independent game with fresh public parameters. */
@@ -199,7 +208,7 @@ export async function createCmtChallenge(kind: CmtKind, platform: CmtPlatform = 
   }
   const checkOpen = (): void => {
     if (failure) throw failure
-    if (closed) throw new Error('This game is already closed.')
+    if (closed) throw new Error(errors.closed)
   }
   const publicView = (): Record<string, WireValue> => {
     const out: Record<string, WireValue> = {}
@@ -221,8 +230,8 @@ export async function createCmtChallenge(kind: CmtKind, platform: CmtPlatform = 
     oracles: Object.freeze({
       challenge: async (raw: unknown) => {
         checkOpen()
-        if (raw !== null) return fail(new TypeError('Call challenge(null).'))
-        transcript.push({ method: 'challenge', input: 'null', output: Object.entries(params).map(([k, v]) => `${k}=${hex(v)}`).join(' ') })
+        if (raw !== null) return fail(new TypeError(errors.challenge_argument))
+        if (transcript.length < TRACE_LIMIT) transcript.push({ method: 'challenge', input: 'null', output: Object.entries(params).map(([k, v]) => `${k}=${hex(v)}`).join(' ') })
         return publicView()
       },
       aes: async (raw: unknown) => {
@@ -230,10 +239,10 @@ export async function createCmtChallenge(kind: CmtKind, platform: CmtPlatform = 
         let count: number
         try {
           if (!(raw instanceof Uint8Array) || raw.length === 0 || raw.length % 32 !== 0 || raw.length > 32 * AES_PAIRS_PER_CALL) {
-            throw new RangeError(`aes(pairs) takes a Uint8Array of 1 to ${AES_PAIRS_PER_CALL} (key || block) pairs, 32 bytes each.`)
+            throw new RangeError(errors.aes_input)
           }
           count = raw.length / 32
-          if (aesUsed + count > AES_BUDGET) throw new RangeError(`This game allows ${AES_BUDGET} AES blocks in total.`)
+          if (aesUsed + count > AES_BUDGET) throw new RangeError(errors.aes_budget)
           aesUsed += count
         } catch (error) {
           return fail(error)
@@ -244,7 +253,7 @@ export async function createCmtChallenge(kind: CmtKind, platform: CmtPlatform = 
           const out = platform.aesPairs(raw)
           if (!(out instanceof Uint8Array) || out.length !== 16 * count) throw new Error('AES returned an invalid length.')
           checkOpen()
-          if (transcript.length < 6) transcript.push({ method: 'aes', input: `${count} pair(s)`, output: `${hex(out.slice(0, 16))}${count > 1 ? ' …' : ''}` })
+          if (transcript.length < TRACE_LIMIT) transcript.push({ method: 'aes', input: `${count} pair(s)`, output: `${hex(out.slice(0, 16))}${count > 1 ? ' …' : ''}` })
           return out
         } catch (error) {
           return fail(error)
@@ -261,7 +270,7 @@ export async function createCmtChallenge(kind: CmtKind, platform: CmtPlatform = 
       const verdict = await judge(kind, params, answer)
       return {
         won: verdict.won,
-        title: verdict.won ? 'Commitment broken: one ciphertext, two contexts' : 'Not a commitment break',
+        title: verdict.won ? titles.won : titles.lost,
         detail: verdict.reason,
         queries: transcript.map((q) => ({ ...q })),
         record: { kind, aesBlocks: aesUsed, cmtd: verdict.cmtd, cmt: verdict.cmt },

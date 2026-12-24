@@ -17,7 +17,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const temporary = mkdtempSync(join(tmpdir(), 'salamander-challenge-mutations-'));
 const CHALLENGE = 'src/crypto/cmt-challenge.ts';
 const CAU = 'src/crypto/cau.ts';
-const TESTS = ['src/crypto/cmt-challenge.test.ts'];
+const TESTS = ['src/crypto/cmt-challenge.test.ts', 'src/crypto/cmt-decisions.test.ts'];
 const digest = (text) => createHash('sha256').update(text).digest('hex');
 const originals = Object.fromEntries([CHALLENGE, CAU].map((file) => [file, readFileSync(join(root, file), 'utf8')]));
 const lockedRunner = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')).packages['node_modules/crypto-lab-hidden-bit'];
@@ -25,6 +25,7 @@ const lockedRunner = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'u
 const W = 'worked programs reach the predicted outcomes > ';
 const C = 'the checker refuses answers that are not commitment breaks > ';
 const G = 'game semantics > ';
+const D = 'decisions shared with the take-home kit > every case has its recorded result or refusal';
 const owners = {
   'equal keys accepted in the truncated game': C + 'key1 equal to key2 does not count, even when both decryptions hold',
   'checker decrypts under the first key only': C + 'an honest single encryption never wins',
@@ -40,6 +41,17 @@ const owners = {
   'forgotten sticky failure': G + 'the AES oracle refuses work beyond 16,384 blocks, and the failure is fatal',
   'scored with pending query': G + 'rejects a result while a query is outstanding',
   'AES oracle uses the first key for every pair': W + 'the 24-bit birthday program succeeds at about 0.865 with 8192 keys',
+  'message for the second key ignored': C + 'a ciphertext whose stated messages disagree with its decryptions loses',
+  'message for the first key ignored': D,
+  'only the first associated-data string encrypted': W + 'the GHASH-collision program loses against CAU-C4',
+  'second key checked with the first associated data': D,
+  'losing answer gets the winning title': G + 'names the result, and lists at most six oracle calls of the game',
+  'AES budget one block too small': G + 'allows exactly 16,384 AES blocks, and 128 pairs in one call',
+  'AES budget one block too large': G + 'allows exactly 16,384 AES blocks, and 128 pairs in one call',
+  'answer longer than its format accepted': D,
+  'record with extra fields accepted': D,
+  'any argument accepted by challenge': D,
+  'public values from Math.random': G + 'draws every public value from the browser’s secure random source',
 };
 
 /** [name, [[file, before, after], ...]] — each anchor must occur exactly once. */
@@ -62,6 +74,17 @@ const mutations = [
   ['forgotten sticky failure', [[CHALLENGE, 'if (failure) throw failure', 'if (false) throw failure']]],
   ['scored with pending query', [[CHALLENGE, 'if (pending !== 0) return fail(', 'if (false) return fail(']]],
   ['AES oracle uses the first key for every pair', [[CHALLENGE, 'ecb(pairs.subarray(32 * i, 32 * i + 16)', 'ecb(pairs.subarray(0, 16)']]],
+  ['message for the second key ignored', [[CHALLENGE, TWO_KEY_CMTD, 'const cmtd = d1 !== null && d2 !== null && equalBytes(d1, a.m1)\n    const cmt = equalBytes(await seal(']]],
+  ['message for the first key ignored', [[CHALLENGE, TWO_KEY_CMTD, 'const cmtd = d1 !== null && d2 !== null && equalBytes(d2, a.m2)\n    const cmt = equalBytes(await seal(']]],
+  ['only the first associated-data string encrypted', [[CHALLENGE, 'await seal(p.key, p.nonce, a.aad2, p.message)', 'await seal(p.key, p.nonce, a.aad1, p.message)']]],
+  ['second key checked with the first associated data', [[CHALLENGE, 'cauC1Decrypt(a.key2, p.nonce, a.aad2, a.c, TRUNCATED_TAG_BYTES)', 'cauC1Decrypt(a.key2, p.nonce, a.aad1, a.c, TRUNCATED_TAG_BYTES)']]],
+  ['losing answer gets the winning title', [[CHALLENGE, 'title: verdict.won ? titles.won : titles.lost', 'title: verdict.won ? titles.won : titles.won']]],
+  ['AES budget one block too small', [[CHALLENGE, 'if (aesUsed + count > AES_BUDGET)', 'if (aesUsed + count >= AES_BUDGET)']]],
+  ['AES budget one block too large', [[CHALLENGE, 'if (aesUsed + count > AES_BUDGET)', 'if (aesUsed + count > AES_BUDGET + 1)']]],
+  ['answer longer than its format accepted', [[CHALLENGE, 'if (raw.length !== expected)', 'if (raw.length < expected)']]],
+  ['record with extra fields accepted', [[CHALLENGE, 'keys.length !== fields.length || ', '']]],
+  ['any argument accepted by challenge', [[CHALLENGE, 'if (raw !== null) return fail(', 'if (raw === undefined) return fail(']]],
+  ['public values from Math.random', [[CHALLENGE, 'const b = platform.randomBytes(n)', 'const b = platform === webPlatform ? Uint8Array.from({ length: n }, () => Math.floor(Math.random() * 256)) : platform.randomBytes(n)']]],
 ];
 
 const evidence = {

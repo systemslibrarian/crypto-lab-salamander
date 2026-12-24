@@ -923,12 +923,16 @@ body {
   --student-ok-bg: var(--bg);
   --student-ok-ink: var(--ok-text);
   --student-mono: var(--mono);
+  --student-display: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   margin-top: 1.5rem;
   padding: clamp(.85rem, 2.5vw, 1.5rem);
   border: 1px solid var(--border);
   border-radius: 10px;
   min-width: 0;
 }
+/* Some monospace fonts join != and => into one sign; program text must show what to type. */
+#challenge.student-workspace,
+#challenge.student-workspace :is(textarea, input, select, pre, code) { font-variant-ligatures: none; }
 #challenge.student-workspace .student-reference-code code { padding: 0; background-color: transparent; }
 
 .challenge-callout {
