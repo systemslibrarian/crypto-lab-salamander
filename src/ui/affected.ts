@@ -71,7 +71,7 @@ export function buildAffectedPanel(): HTMLElement {
   })
 
   return h('section', { class: 'panel', 'aria-labelledby': 'aead-h' }, [
-    h('h2', { id: 'aead-h' }, [h('span', { class: 'panel-num' }, ['7']), 'Which AEADs are affected']),
+    h('h2', { id: 'aead-h' }, [h('span', { class: 'panel-num' }, ['8']), 'Which AEADs are affected']),
     h('p', { class: 'panel-lead' }, [
       'Key commitment is a property an AEAD either has or lacks — it is not implied by being “secure.” Stated per ',
       'construction, without generalizing:',

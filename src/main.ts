@@ -6,6 +6,7 @@ import { buildConstraintPanel } from './ui/constraint'
 import { buildMathPanel } from './ui/mathstep'
 import { buildAbusePanel } from './ui/abuse'
 import { buildFixPanel } from './ui/fix'
+import { buildFrankingPanel } from './ui/franking'
 import { buildAffectedPanel, buildScopeNotes } from './ui/affected'
 import { buildPropertyScope } from './ui/property-scope'
 import { mountCmtChallenge } from './student-challenge'
@@ -49,10 +50,10 @@ function installReadingNotes(): void {
   }
 }
 
-/** The seven numbered exhibit panels, in page order, by the id of their heading. Each panel's section
+/** The eight numbered exhibit panels, in page order, by the id of their heading. Each panel's section
  * takes the id exhibit-N that the exhibit strip in index.html links to (N is the number the panel
  * already shows); the strip's last link is the Challenge. */
-const EXHIBIT_HEADINGS = ['attack-h', 'img-h', 'con-h', 'math-h', 'abuse-h', 'fix-h', 'aead-h'] as const
+const EXHIBIT_HEADINGS = ['attack-h', 'img-h', 'con-h', 'math-h', 'abuse-h', 'fix-h', 'frank-h', 'aead-h'] as const
 
 function installExhibitStrip(): void {
   EXHIBIT_HEADINGS.forEach((headingId, index) => {
@@ -119,6 +120,7 @@ function mount(): void {
     buildMathPanel(),
     buildAbusePanel(),
     buildFixPanel(),
+    buildFrankingPanel(),
     buildAffectedPanel(),
     buildPropertyScope(),
     buildScopeNotes(),

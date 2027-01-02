@@ -4,7 +4,7 @@ import { EXHIBIT_NOTES, READING_LIST, readingNoteMarkup, withReading } from './r
 
 const pageSources = [
   readFileSync('src/main.ts', 'utf8'),
-  ...['attack', 'images', 'constraint', 'mathstep', 'abuse', 'fix', 'affected', 'property-scope']
+  ...['attack', 'images', 'constraint', 'mathstep', 'abuse', 'fix', 'franking', 'affected', 'property-scope']
     .map((name) => readFileSync(`src/ui/${name}.ts`, 'utf8')),
 ].join('\n')
 const readme = readFileSync('README.md', 'utf8')
@@ -17,6 +17,7 @@ const expectedDois = [
   '10.1007/978-3-031-07085-3_29',
   '10.1007/978-3-031-30634-1_13',
   '10.6028/nist.sp.800-38d',
+  '10.17487/rfc4231',
   '10.17487/rfc8452',
   '10.46586/tosc.v2024.i2.348-370',
   '10.46586/tosc.v2022.i4.291-324',
@@ -24,6 +25,7 @@ const expectedDois = [
 ]
 
 const officialSources = [
+  'https://about.fb.com/wp-content/uploads/2016/07/messenger-secret-conversations-technical-whitepaper.pdf',
   'https://www.usenix.org/conference/usenixsecurity22/presentation/albertini',
   'https://csrc.nist.gov/projects/block-cipher-techniques/bcm/modes-development',
   'https://www.usenix.org/conference/usenixsecurity21/presentation/len',
@@ -76,7 +78,7 @@ describe('Further reading data', () => {
   it('draws every exhibit note from a paper in the Further reading list', () => {
     for (const [id, entries] of Object.entries(EXHIBIT_NOTES)) {
       for (const { paper } of entries) {
-        const record = READING_LIST.find((entry) => entry.catalogId === paper)
+        const record = READING_LIST.find((entry) => (entry.catalogId ?? entry.sourceId) === paper)
         expect(record, `${id} cites ${paper}`).toBeDefined()
         if (id === 'challenge') continue
         expect(readingNoteMarkup(id as keyof typeof EXHIBIT_NOTES)).toContain(record!.citation.replace(/\.$/, ''))

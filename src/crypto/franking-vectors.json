@@ -1,0 +1,77 @@
+{
+  "source": "scripts/franking-vectors.py (Python hmac/hashlib and cryptography AESGCM); not from the TypeScript implementation",
+  "rfc4231": [
+    {
+      "key": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+      "data": "4869205468657265",
+      "hmacSha256": "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"
+    },
+    {
+      "key": "4a656665",
+      "data": "7768617420646f2079612077616e7420666f72206e6f7468696e673f",
+      "hmacSha256": "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+    },
+    {
+      "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "data": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "hmacSha256": "773ea91e36800e46854db8ebd09181a72959098b3ef8c122d9635514ced565fe"
+    },
+    {
+      "key": "0102030405060708090a0b0c0d0e0f10111213141516171819",
+      "data": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "hmacSha256": "82558a389a443c0ea4cc819899f2083a85f0faa3e578f8077a2e3ff46729665b"
+    },
+    {
+      "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "data": "54657374205573696e67204c6172676572205468616e20426c6f636b2d53697a65204b6579202d2048617368204b6579204669727374",
+      "hmacSha256": "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54"
+    },
+    {
+      "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "data": "5468697320697320612074657374207573696e672061206c6172676572207468616e20626c6f636b2d73697a65206b657920616e642061206c6172676572207468616e20626c6f636b2d73697a6520646174612e20546865206b6579206e6565647320746f20626520686173686564206265666f7265206265696e6720757365642062792074686520484d414320616c676f726974686d2e",
+      "hmacSha256": "9b09ffa71b942fcb27635fbcd5b0e944bfdc63644f0713938a7f51535c3a35e2"
+    }
+  ],
+  "cases": [
+    {
+      "name": "short",
+      "text": "I will find you",
+      "kf": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "kr": "404142434445464748494a4b4c4d4e4f",
+      "kFb": "808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f",
+      "nonce": "c0c1c2c3c4c5c6c7c8c9cacb",
+      "context": {
+        "sender": "alice",
+        "recipient": "bob",
+        "timestamp": 1483228800
+      },
+      "record": "46524b310f492077696c6c2066696e6420796f75000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f000000000000000000000000",
+      "c2": "fa90b70360cbc68b58a70367461655e8ea5a2463457b656de237ef289c2bd53c",
+      "c1": "a660a52c2e301a1870f373cd43bb1566a23c6f6823bb0475d9d76847bc17eeaf30104748f08cece76d97b5e3c337c127acf5c0fcd4d6c99e82fbe029b8b6f3002f4da7e6d5ac90fc100fc8bb99a7833b",
+      "md": "0005616c6963650003626f620000000058684680",
+      "a": "90bcdc91360d324bc2e768a1f2c05b135669ca2589be225259223ab230b000e3",
+      "aForAlteredMessage": "2cd187b803a1f85e677ba87dc5e92558d61d7f0c7b07cf09338071e94722e6ac",
+      "aForImpostorContext": "1312e1127c52734a19c528b54c79b9c3ecf03c4f1170f3629301b5cf8b9ee4af"
+    },
+    {
+      "name": "forty-byte",
+      "text": "franking binds reports to this message!!",
+      "kf": "5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a",
+      "kr": "3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "kFb": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "nonce": "010101010101010101010101",
+      "context": {
+        "sender": "mallory",
+        "recipient": "bob",
+        "timestamp": 1500000000
+      },
+      "record": "46524b31286672616e6b696e672062696e6473207265706f72747320746f2074686973206d65737361676521215a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a000000",
+      "c2": "e82270f8f7de6d699182a52725db78bb1d261c7ed863ed622f2f54d11853d639",
+      "c1": "0b97b5d1ca0c5188f3c8b588ab67049bcdb17246ba24ef6589aed604057d2ecdb38f7e99d7806b61ea18f43f966252bbf27d7e43d20d5e0bf6fbdc11fc2d6d99b444818adce2395de0542452da42bb4a24bacaaa5931a6316a0d67f6e76c918f",
+      "md": "00076d616c6c6f72790003626f620000000059682f00",
+      "a": "6cfe67561dc95e100a93ca9089afd6f430adca6bb1369aa96da6d458ecd88b1a",
+      "aForAlteredMessage": "c075c2c8f031dd40786b9cd6f16b06e21d03c45ff1668d72bf759054225ba79a",
+      "aForImpostorContext": "843f7dec568ce99c36fa9e499f8385fa60eea187cd1d91aff4576efabc170ffd"
+    }
+  ]
+}

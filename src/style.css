@@ -958,3 +958,28 @@ body {
 }
 .reading-note a { color: var(--accent-text); }
 
+
+/* --- Panel 7: franking done right --- */
+.frank-checks {
+  margin: .6rem 0 0;
+  padding-left: 1.2rem;
+  font-size: .88rem;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+.frank-checks li { margin: .2rem 0; }
+#app .frank-raw pre {
+  margin: .4rem 0 .2rem;
+  max-height: 18rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--mono);
+  font-size: .78rem;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: .6rem .7rem;
+}
+.reader-card .reader-label .result-badge { margin-left: .25rem; }

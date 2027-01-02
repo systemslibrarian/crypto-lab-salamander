@@ -1,6 +1,6 @@
 {
-  "checkedUtc": "2026-12-23",
-  "scope": "Bibliographic checks for every DOI in src/reading.json: the DOI resolves in OpenAlex, and its title, year and first author match the Master Catalog row (a row that holds an ePrint version gives the ePrint year). The two papers added on 2026-12-23 (Grubbs, Lu and Ristenpart 2017; Menda, Len, Grubbs and Ristenpart 2023) have no OpenAlex abstract, so their notes keep to the titles and the OpenAlex keywords. Albertini et al. 2022, Len, Grubbs and Ristenpart 2021 and the McGrew and Viega GCM submission have no DOI and are listed by their official sources. No change to cryptographic code, attack exercises or research claims.",
+  "checkedUtc": "2027-01-01",
+  "scope": "Bibliographic checks for every DOI in src/reading.json: the DOI resolves in OpenAlex, and its title, year and first author match the Master Catalog row (a row that holds an ePrint version gives the ePrint year). The two papers added on 2026-12-23 (Grubbs, Lu and Ristenpart 2017; Menda, Len, Grubbs and Ristenpart 2023) have no OpenAlex abstract, so their notes keep to the titles and the OpenAlex keywords. Albertini et al. 2022, Len, Grubbs and Ristenpart 2021 and the McGrew and Viega GCM submission have no DOI and are listed by their official sources. No change to cryptographic code, attack exercises or research claims. 2027-01-01 (franking exhibit): RFC 4231 added and checked in OpenAlex (W2245321047) and Crossref; it has no Master Catalog row, so it is keyed by the lab-local sourceId RFC4231. Grubbs, Lu and Ristenpart 2017 re-checked in OpenAlex (title, year 2017, authors, pages 66-97) and now read from Master Catalog row CL280 (the ePrint 2017/664 text) for Figures 3, 5 and 12 and Sections 3, 4, 5.4 and 6. Dodis, Grubbs, Ristenpart and Woodage re-read from Master Catalog row EP2019-0016 (the ePrint 2019/016 text) for Section 3 and Figure 1. The Messenger Secret Conversations Technical Whitepaper has no DOI and no Master Catalog row; it is listed by its official URL, version 2.0 dated 18 May 2017 (the PDF title page and version history were read; version 1.0 of 8 July 2016 is also served by Facebook and carries the same Franking section).",
   "records": [
     {
       "doi": "10.1007/978-3-319-96884-1_6",
@@ -35,8 +35,10 @@
       "catalogNote": "Catalog row CL280 holds the IACR ePrint version (2017/664) with no DOI; the DOI is the CRYPTO 2017 proceedings version, whose OpenAlex record lists that ePrint PDF among its locations. Title, year 2017 and first author Paul Grubbs match the row.",
       "abstractNote": "OpenAlex has no abstract for this paper; its OpenAlex keywords include \"authenticated encryption with associated data\", \"cryptographic commitments\", \"end-to-end encryption\" and \"Facebook\". The note keeps to the title, those keywords and the lab’s own blind-moderator exhibit.",
       "citation": "Paul Grubbs, Jiahui Lu and Thomas Ristenpart, “Message Franking via Committing Authenticated Encryption,” Advances in Cryptology – CRYPTO 2017, 2017, pp. 66–97.",
-      "checkedUtc": "2026-12-23",
-      "metadataSource": "https://api.openalex.org/works/doi:10.1007/978-3-319-63697-9_3"
+      "checkedUtc": "2027-01-01",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/978-3-319-63697-9_3",
+      "previousCheck": "OpenAlex, 2026-12-23",
+      "readFor": "Figure 3 (Facebook franking protocol), Figure 5 (s-BIND and r-BIND games), Section 5.4 (GCM is not receiver binding), Figure 12 and Section 6 (CtE1, CtE2; Facebook is CtE2 with an HMAC commitment and empty associated data)."
     },
     {
       "doi": "10.1007/978-3-031-07085-3_29",
@@ -85,6 +87,21 @@
       "checkedUtc": "2026-12-23",
       "previousCheck": "Crossref, 2026-12-11 (recorded in the old src/reading.ts)",
       "metadataSource": "https://api.openalex.org/works/doi:10.6028/nist.sp.800-38d"
+    },
+    {
+      "doi": "10.17487/rfc4231",
+      "title": "Identifiers and Test Vectors for HMAC-SHA-224, HMAC-SHA-256, HMAC-SHA-384, and HMAC-SHA-512",
+      "authors": [
+        "M. Nystrom"
+      ],
+      "year": 2005,
+      "venue": "RFC Editor",
+      "catalogId": null,
+      "sourceId": "RFC4231",
+      "catalogNote": "No Master Catalog row (searched by number and by title); the RFC text was fetched from rfc-editor.org and Section 4's HMAC-SHA-256 rows copied into src/crypto/franking.test.ts and scripts/franking-vectors.py.",
+      "citation": "M. Nystrom, “Identifiers and Test Vectors for HMAC-SHA-224, HMAC-SHA-256, HMAC-SHA-384, and HMAC-SHA-512,” RFC 4231, 2005.",
+      "checkedUtc": "2027-01-01",
+      "metadataSource": "https://api.openalex.org/works/doi:10.17487/rfc4231"
     },
     {
       "doi": "10.17487/rfc8452",

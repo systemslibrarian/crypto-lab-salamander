@@ -230,7 +230,7 @@ export async function expectListSemanticsIntact(page: Page, label: string): Prom
  * The defaults are asserted at length because this lab's arrival state is NOT
  * empty and NOT obvious. `main.ts`'s `autoRun()` fires two clicks 60ms after
  * mount, so panels 1 and 2 have already forged, verified and rendered before a
- * reader touches anything — while panels 3 to 6 are still empty, "Solve over
+ * reader touches anything — while panels 3 to 7 are still empty, "Solve over
  * GF(2¹²⁸)" ships `disabled`, and all three expert `<details>` ship shut. A gate
  * that assumed either "everything empty" or "everything run" would be describing
  * a page this lab never shows.
@@ -253,9 +253,9 @@ export async function boot(page: Page, theme: 'dark' | 'light'): Promise<void> {
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
   await assertSingleBanner(page)
 
-  // All ten sections mount: intro, seven numbered panels, the research
+  // All eleven sections mount: intro, eight numbered panels, the research
   // property/fault-model comparison, and the scope notes.
-  await expect(page.locator('#panels > section.panel')).toHaveCount(10)
+  await expect(page.locator('#panels > section.panel')).toHaveCount(11)
   // The committing-AE Challenge (shared runner) mounts after the exhibits.
   await expect(page.locator('#challenge #student-state')).toHaveAttribute('data-state', 'ready')
   await expect(page.locator('#property-scope-h')).toBeVisible()
@@ -274,6 +274,10 @@ export async function boot(page: Page, theme: 'dark' | 'light'): Promise<void> {
   await expect(page.locator('.math .step')).toHaveCount(0)
   await expect(page.locator('.tamper-note')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Solve over/ })).toBeDisabled()
+  // Panel 7's four parts all ship empty: no part runs on load.
+  for (const id of ['#frank-flow-out', '#frank-games-out', '#frank-sal-out', '#frank-att-out']) {
+    await expect(page.locator(id)).toBeEmpty()
+  }
 
   // ── Every shipped input value, and every disclosure shut ─────────────────
   await expect(page.locator('#msg1')).toHaveValue('pay Bob $9')
@@ -281,6 +285,9 @@ export async function boot(page: Page, theme: 'dark' | 'light'): Promise<void> {
   await expect(page.locator('#con-want')).toHaveValue('meet me at 9pm')
   await expect(page.locator('#ab-recip')).toHaveValue('I will find you')
   await expect(page.locator('#ab-mod')).toHaveValue('thanks, see you!')
+  await expect(page.locator('#fr-text')).toHaveValue(/\S/)
+  await expect(page.locator('#fr-shown')).toHaveValue(/\S/)
+  await expect(page.locator('#fr-claimed')).toHaveValue(/\S/)
   await expect(page.locator('details')).toHaveCount(3 + 3) // + Python quick reference, worked answer and classroom disclosures
   await expect(page.locator('#challenge details')).toHaveCount(3)
   await expect(page.locator('details[open]')).toHaveCount(0)
@@ -612,7 +619,7 @@ async function press(page: Page, name: string | RegExp): Promise<void> {
  *  - THE ARRIVAL STATE IS SCANNED FIRST, AND IT IS NEITHER EMPTY NOR FULL.
  *    `autoRun()` clicks two buttons 60ms after mount, so panels 1 and 2 arrive
  *    with a live forgery, two verified tag badges and an ALARM verdict already
- *    on screen, while panels 3 to 6 are empty and "Solve over GF(2¹²⁸)" is
+ *    on screen, while panels 3 to 7 are empty and "Solve over GF(2¹²⁸)" is
  *    `disabled`. That mixed state is what a reader actually meets.
  *
  *  - EVERY PREREQUISITE IS SCANNED BEFORE ITS UNLOCK. The math panel's Solve
@@ -645,7 +652,7 @@ async function press(page: Page, name: string | RegExp): Promise<void> {
 export async function driveAllStates(page: Page, theme: string): Promise<void> {
   const scanAt = (s: string): Promise<void> => scan(page, `${theme} / ${s}`)
 
-  await scanAt('first paint, autoRun forgery live, panels 3-6 empty')
+  await scanAt('first paint, autoRun forgery live, panels 3-7 empty')
 
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.())
   await page.keyboard.press('Tab')
@@ -739,6 +746,32 @@ export async function driveAllStates(page: Page, theme: string): Promise<void> {
   await expect(page.locator('.fix-item.fails')).toHaveCount(1)
   await scanAt('panel 6 counterexample and ordinary controls, no commitment proof')
 
+  // ── Panel 7: franking done right — its error path, then all four parts ──
+  await page.fill('#fr-text', '𝔘'.repeat(20))
+  await press(page, 'Send, deliver and report')
+  await expect(page.locator('#frank-flow-out')).toBeEmpty()
+  await scanAt('panel 7 rejected an over-long franking message')
+  await page.fill('#fr-text', 'I will find you')
+  await press(page, 'Send, deliver and report')
+  await expect(page.locator('[data-attempt]')).toHaveCount(3)
+  await expect(page.locator('#frank-flow-out .verdict.safe')).toBeVisible()
+  await scanAt('panel 7 part A, one report accepted and two refused')
+
+  await press(page, 'Run the four binding games')
+  await expect(page.locator('[data-game]')).toHaveCount(4)
+  await expect(page.locator('[data-game][data-won="true"]')).toHaveCount(2)
+  await scanAt('panel 7 part B, four binding games')
+
+  await press(page, 'Forge the two-key attachment and frank it')
+  await expect(page.locator('[data-strategy]')).toHaveCount(2)
+  await expect(page.locator('#frank-sal-out .verdict.safe')).toBeVisible()
+  await scanAt('panel 7 part C, the salamander attachment franked')
+
+  await press(page, 'Replay the 2017 attachment path')
+  await expect(page.locator('#frank-att-out [data-enforced="true"]')).toHaveCount(10)
+  await expect(page.locator('#frank-att-verdict.verdict.alarm')).toBeVisible()
+  await scanAt('panel 7 part D, every check green and the report missing the abusive attachment')
+
   // ── Challenge: a real Python result, then the named oracle-error state ───
   await page.locator('#challenge').scrollIntoViewIfNeeded()
   await page.locator('#student-worked > summary').click()
@@ -758,7 +791,8 @@ export async function driveAllStates(page: Page, theme: string): Promise<void> {
   for (let i = await summaries.count(); i > 0; i = await summaries.count()) {
     await summaries.first().click()
   }
-  // Three expert disclosures plus the Challenge's three standard disclosures.
-  await expect(page.locator('details[open]')).toHaveCount(6)
+  // Three expert disclosures, the Challenge's three standard disclosures, and
+  // panel 7's four raw-value disclosures.
+  await expect(page.locator('details[open]')).toHaveCount(10)
   await scanAt('every expert disclosure open, the whole page populated')
 }

@@ -13,7 +13,7 @@ import {
  *
  * The lab is driven along everything it teaches, and every state is scanned as it
  * is built: the arrival state, where `autoRun()` has already forged and verified
- * panels 1 and 2 while panels 3 to 6 are empty and the Solve button ships
+ * panels 1 and 2 while panels 3 to 7 are empty and the Solve button ships
  * `disabled`; the skip link focused; panel 1 re-forged on edited messages, then
  * TAMPERED (both real verifiers reject — the only route to the safe verdict in
  * that panel), then re-forged under fresh keys, then handed a message that is
@@ -24,7 +24,10 @@ import {
  * only state in which the two tags differ and the only one that paints
  * `.tagcell.diff`, then solved; panel 5 in both branches — moderation blind, and
  * the consistent view when both messages agree; panel 6's three candidate fixes,
- * two ordinary controls and one AAD-hash counterexample; and finally all three expert
+ * two ordinary controls and one AAD-hash counterexample; panel 7's franking
+ * panel through its byte-limit error, its report attempts, its four binding games, the
+ * salamander attachment franked both ways, and the 2017 attachment replay whose every
+ * check is green; and finally all three expert
  * disclosures opened by clicking their summaries. Every one of those states is
  * scanned in both supported themes, at desktop and phone width.
  *

@@ -1,19 +1,31 @@
 [
   {
-    "label": "Two-key salamander forgery, Two visual views, Shared-ciphertext constraint, Abuse-reporting failure, Challenge",
+    "label": "Two-key salamander forgery, Two visual views, Shared-ciphertext constraint, Abuse-reporting failure, Challenge, Honest message franking",
     "citation": "Yevgeniy Dodis, Paul Grubbs, Thomas Ristenpart and Joanne Woodage, “Fast Message Franking: From Invisible Salamanders to Encryptment,” Advances in Cryptology – CRYPTO 2018, 2018, pp. 155–186.",
     "doi": "10.1007/978-3-319-96884-1_6",
     "catalogId": "EP2019-0016",
     "checkedUtc": "2026-12-11",
-    "note": "Two-key salamander forgery: The Collide-GCM subsection and Figure 2 give the two-known-key GCM collision method that motivates the lab’s one-ciphertext, two-plaintext construction. Two visual views: The search and file-format subsection explains how self-describing files can carry two views; the lab’s separately declared image regions are a conceptual reconstruction, not the paper’s attachment bytes. Shared-ciphertext constraint: The Collide-GCM subsection makes the two plaintexts share the relation fixed by the common ciphertext and the two CTR keystreams; arbitrary independent payloads are not promised. Abuse-reporting failure: The introduction and Section 3 separate ordinary tag validity from the sender-binding property needed by message-franking abuse reports. Challenge: The Collide-GCM subsection supplies the known-key construction used by the first exercise; its protocol consequences stay separate from ordinary AEAD forgery."
+    "note": "Two-key salamander forgery: The Collide-GCM subsection and Figure 2 give the two-known-key GCM collision method that motivates the lab’s one-ciphertext, two-plaintext construction. Two visual views: The search and file-format subsection explains how self-describing files can carry two views; the lab’s separately declared image regions are a conceptual reconstruction, not the paper’s attachment bytes. Shared-ciphertext constraint: The Collide-GCM subsection makes the two plaintexts share the relation fixed by the common ciphertext and the two CTR keystreams; arbitrary independent payloads are not promised. Abuse-reporting failure: The introduction and Section 3 separate ordinary tag validity from the sender-binding property needed by message-franking abuse reports. Challenge: The Collide-GCM subsection supplies the known-key construction used by the first exercise; its protocol consequences stay separate from ordinary AEAD forgery. Honest message franking: Section 3 and its Figure 1 give the attachment franking path and the report step that kept one plaintext per attachment id; the lab’s replay follows that figure with its own byte layout."
   },
   {
-    "label": "Message franking and committing AEAD",
+    "label": "Honest message franking",
     "citation": "Paul Grubbs, Jiahui Lu and Thomas Ristenpart, “Message Franking via Committing Authenticated Encryption,” Advances in Cryptology – CRYPTO 2017, 2017, pp. 66–97.",
     "doi": "10.1007/978-3-319-63697-9_3",
     "catalogId": "CL280",
-    "checkedUtc": "2026-12-23",
-    "note": "Treats message franking, the abuse reporting of Facebook’s end-to-end encrypted messaging, through committing authenticated encryption: the setting of the blind-moderator exhibit, which the Fast Message Franking paper above returns to."
+    "checkedUtc": "2027-01-01",
+    "note": "Figure 3 gives Facebook’s franking protocol, Figure 5 the sender- and receiver-binding games, and Figure 12 the commit-then-encrypt schemes CtE1 and CtE2; the exhibit runs CtE2 with the HMAC commitment, as deployed."
+  },
+  {
+    "label": "Honest message franking",
+    "citation": "Facebook, “Messenger Secret Conversations Technical Whitepaper,” version 2.0, 18 May 2017.",
+    "doi": null,
+    "catalogId": null,
+    "sourceId": "FB-SC-WP-2017",
+    "checkedUtc": "2027-01-01",
+    "officialSource": "https://about.fb.com/wp-content/uploads/2016/07/messenger-secret-conversations-technical-whitepaper.pdf",
+    "linkLabel": "Official source (no DOI)",
+    "noDoiReason": "A company technical whitepaper; no DOI is assigned. Version 2.0 is the one served at the official URL.",
+    "note": "The Franking section defines the franking key carried inside the message, the franking tag over the serialized message, the server’s reporting tag over that tag and the conversation context, and the recipient’s check before display; the Attachments section describes the message that carries an attachment’s id, key and hash."
   },
   {
     "label": "Commitment repairs, Challenge",
@@ -60,6 +72,15 @@
     "catalogId": "CL18649",
     "checkedUtc": "2026-12-11",
     "note": "Appendix B supplies the numbered known-answer vectors used by the lab’s independent fixture tests."
+  },
+  {
+    "label": "Honest message franking",
+    "citation": "M. Nystrom, “Identifiers and Test Vectors for HMAC-SHA-224, HMAC-SHA-256, HMAC-SHA-384, and HMAC-SHA-512,” RFC 4231, 2005.",
+    "doi": "10.17487/rfc4231",
+    "catalogId": null,
+    "sourceId": "RFC4231",
+    "checkedUtc": "2027-01-01",
+    "note": "Section 4 supplies the HMAC-SHA-256 known answers, test cases 1–4, 6 and 7, that check the commitment primitive; cases 6 and 7 exceed one SHA-256 block."
   },
   {
     "label": "Affected constructions and partitioning oracles, What this lab does not show",

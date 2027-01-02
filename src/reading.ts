@@ -13,6 +13,8 @@ export interface ReadingRecord {
   readonly citation: string
   readonly doi: string | null
   readonly catalogId: string | null
+  /** Lab-local key for a source the Master Catalog does not hold (catalogId is then null). */
+  readonly sourceId?: string
   readonly checkedUtc: string
   readonly officialSource?: string
   readonly linkLabel?: string
@@ -23,7 +25,8 @@ export interface ReadingRecord {
 export const READING_LIST: readonly ReadingRecord[] = readingList
 
 /** Each exhibit panel and the Challenge card also point at papers from inside the panel. They name
- * each paper by its catalog id in the Further reading list, with the short name the link shows and
+ * each paper by its catalog id in the Further reading list (or its lab-local sourceId when the
+ * Master Catalog does not hold it), with the short name the link shows and
  * the sentence the panel shows. */
 const SHORT_NAMES: Readonly<Record<string, string>> = {
   'EP2019-0016': 'Dodis, Grubbs, Ristenpart and Woodage (CRYPTO 2018)',
@@ -36,6 +39,9 @@ const SHORT_NAMES: Readonly<Record<string, string>> = {
   CL1271: 'Saha, Khairallah and Peyrin (ToSC 2022)',
   CL1091: 'Peters et al. (ToSC 2025)',
   'EP2020-1491': 'Len, Grubbs and Ristenpart (USENIX Security 2021; no DOI)',
+  CL280: 'Grubbs, Lu and Ristenpart (CRYPTO 2017)',
+  'FB-SC-WP-2017': 'Messenger Secret Conversations whitepaper (2017; no DOI)',
+  RFC4231: 'RFC 4231',
 }
 
 export const EXHIBIT_NOTES = {
@@ -62,6 +68,12 @@ export const EXHIBIT_NOTES = {
     { paper: 'CL518', why: 'Section 5 analyzes padding and explicit key-binding repairs under stated assumptions; a finite failed control is not promoted to a proof.' },
     { paper: 'CL2697', why: 'Figure 8 and its commitment theorem define CAU-C1 and the Davies–Meyer argument; Section 3 gives the hash-then-encrypt route to fuller context commitment.' },
   ],
+  'frank-h': [
+    { paper: 'CL280', why: 'Figure 3 gives Facebook’s franking protocol, Figure 5 the sender- and receiver-binding games, and Figure 12 the commit-then-encrypt schemes CtE1 and CtE2; the exhibit runs CtE2 with the HMAC commitment, as deployed.' },
+    { paper: 'FB-SC-WP-2017', why: 'The Franking section defines the franking key carried inside the message, the franking tag over the serialized message, the server’s reporting tag over that tag and the conversation context, and the recipient’s check before display; the Attachments section describes the message that carries an attachment’s id, key and hash.' },
+    { paper: 'EP2019-0016', why: 'Section 3 and its Figure 1 give the attachment franking path and the report step that kept one plaintext per attachment id; the lab’s replay follows that figure with its own byte layout.' },
+    { paper: 'RFC4231', why: 'Section 4 supplies the HMAC-SHA-256 known answers, test cases 1–4, 6 and 7, that check the commitment primitive; cases 6 and 7 exceed one SHA-256 block.' },
+  ],
   'aead-h': [
     { paper: 'CL518', why: 'Sections 3–5 show that commitment failures and fixes are construction-specific, including algebra that differs between GCM, Poly1305-based schemes and GCM-SIV.' },
     { paper: 'CL18990', why: 'Section 9 states the nonce-repetition policy and equality leakage of GCM-SIV; misuse resistance does not by itself imply key commitment.' },
@@ -82,7 +94,7 @@ export const EXHIBIT_NOTES = {
 } as const
 
 function paperFromList(catalogId: string): ReadingPaper {
-  const record = READING_LIST.find((entry) => entry.catalogId === catalogId)
+  const record = READING_LIST.find((entry) => (entry.catalogId ?? entry.sourceId) === catalogId)
   const short = SHORT_NAMES[catalogId]
   if (!record || !short) throw new Error(`An exhibit cites ${catalogId}, which is not in src/reading.json.`)
   return {

@@ -14,6 +14,8 @@
     "test:watch": "vitest",
     "test:a11y": "playwright test",
     "test:student-mutations": "node mutations/check-student-challenge.mjs",
+    "test:franking-mutations": "node mutations/check-franking.mjs",
+    "test:franking-vectors": "python3 scripts/franking-vectors.py check",
     "test:python": "python3 -m unittest discover -s python/tests -p 'test_*.py'"
   },
   "devDependencies": {
