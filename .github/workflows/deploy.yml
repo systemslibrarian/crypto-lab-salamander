@@ -53,7 +53,7 @@ jobs:
           node --test tests/runner-pin.node.mjs
           node scripts/check-runner-pin.mjs
       - run: npm test
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
       - name: Install Python kit dependency
